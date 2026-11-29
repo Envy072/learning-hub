@@ -30,6 +30,7 @@ export function Sidebar({ collapsed, onToggleCollapsed, unreadCount, onOpenFeedb
         {isDrawer && (
           <button
             type="button"
+            data-autofocus
             onClick={onClose}
             className="rounded-lg p-2 text-navy-200 hover:bg-white/10 hover:text-white"
             aria-label="Close navigation menu"

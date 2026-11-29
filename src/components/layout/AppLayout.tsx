@@ -1,6 +1,7 @@
-import { Suspense, useEffect, useRef, useState } from 'react';
+import { Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useAppState } from '../../hooks/useAppState';
+import { useFocusTrap } from '../../hooks/useFocusTrap';
 import { useToast } from '../../hooks/useToast';
 import { cn } from '../../lib/cn';
 import { Button } from '../ui/Button';
@@ -57,15 +58,18 @@ export function AppLayout() {
     }
   }, [location.pathname, location.hash]);
 
-  // Drawer: Escape closes, background scroll locked.
+  // Drawer: focus moves inside and stays there, Escape closes, focus returns to the menu button on close.
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
+  useFocusTrap(drawerRef, drawerOpen, { onEscape: closeDrawer, returnFocusRef: menuButtonRef });
+
+  // Drawer: background scroll locked while open.
   useEffect(() => {
     if (!drawerOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setDrawerOpen(false);
-    document.addEventListener('keydown', onKey);
     const overflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     return () => {
-      document.removeEventListener('keydown', onKey);
       document.body.style.overflow = overflow;
     };
   }, [drawerOpen]);
@@ -98,21 +102,16 @@ export function AppLayout() {
 
       {/* Mobile drawer */}
       {drawerOpen && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation menu">
-          <div className="animate-fade-in absolute inset-0 bg-slate-900/50" onClick={() => setDrawerOpen(false)} aria-hidden="true" />
+        <div ref={drawerRef} tabIndex={-1} className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation menu">
+          <div className="animate-fade-in absolute inset-0 bg-slate-900/50" onClick={closeDrawer} aria-hidden="true" />
           <div className="animate-slide-in-left absolute inset-y-0 left-0 w-[min(18rem,85vw)] shadow-overlay">
-            <Sidebar
-              collapsed={false}
-              unreadCount={unread}
-              onOpenFeedback={() => setFeedbackOpen(true)}
-              onClose={() => setDrawerOpen(false)}
-            />
+            <Sidebar collapsed={false} unreadCount={unread} onOpenFeedback={() => setFeedbackOpen(true)} onClose={closeDrawer} />
           </div>
         </div>
       )}
 
       <div className={cn('flex min-h-screen flex-col transition-[padding] duration-200', collapsed ? 'lg:pl-[4.5rem]' : 'lg:pl-64')}>
-        <TopBar onOpenMenu={() => setDrawerOpen(true)} onOpenFeedback={() => setFeedbackOpen(true)} onResetDemo={() => setResetOpen(true)} />
+        <TopBar menuButtonRef={menuButtonRef} onOpenMenu={() => setDrawerOpen(true)} onOpenFeedback={() => setFeedbackOpen(true)} onResetDemo={() => setResetOpen(true)} />
         <main id="main-content" ref={mainRef} tabIndex={-1} className="flex-1 px-4 py-6 focus:outline-none sm:px-6 lg:px-8 lg:py-8">
           <div className="mx-auto w-full max-w-7xl">
             <RouteErrorBoundary resetKey={location.pathname} onResetDemo={() => setResetOpen(true)}>

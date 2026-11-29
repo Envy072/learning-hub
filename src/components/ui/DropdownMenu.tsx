@@ -93,7 +93,8 @@ export function DropdownMenu({ trigger, children, align = 'right', className }: 
             className,
           )}
         >
-          {children(() => close(false))}
+          {/* Return focus to the trigger so a dialog opened from an item restores focus there when it closes. */}
+          {children(() => close())}
         </div>
       )}
     </div>

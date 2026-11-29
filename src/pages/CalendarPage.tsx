@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { CalendarDays, ChevronLeft, ChevronRight, Clock, MapPin, UserRound } from 'lucide-react';
 import type { TrainingEvent, TrainingEventType } from '../types';
 import { useAppState } from '../hooks/useAppState';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useSearchParamsUpdater } from '../hooks/useSearchParamsUpdater';
 import { EVENT_TYPE_LABEL, WEEKDAY_LABELS, getCalendarEvents, getMonthGrid, groupEventsByDate, isSameMonth } from '../lib/calendar';
 import { formatDate, parseISODate, toISODate } from '../lib/date';
 import { daysUntil } from '../lib/courses';
@@ -24,18 +25,29 @@ const TYPE_STYLE: Record<TrainingEventType, { chip: string; dot: string; tone: B
 };
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const ISO_MONTH = /^\d{4}-\d{2}$/;
+
+/**
+ * Resolves the selected day and visible month from calendar search params.
+ * Invalid or missing values fall back to today (date) and the selected day's month (month).
+ */
+function resolveView(params: URLSearchParams, todayIso: string): { selectedIso: string; month: Date } {
+  const dateParam = params.get('date');
+  const validDate = dateParam !== null && ISO_DATE.test(dateParam) && toISODate(parseISODate(dateParam)) === dateParam;
+  const selectedIso = validDate ? dateParam : todayIso;
+  const monthParam = params.get('month');
+  const month = monthParam && ISO_MONTH.test(monthParam) ? parseISODate(`${monthParam}-01`) : parseISODate(selectedIso);
+  return { selectedIso, month };
+}
 
 export default function CalendarPage() {
   useDocumentTitle('Calendar');
   const { state } = useAppState();
-  const [params, setParams] = useSearchParams();
+  const [params, updateParams] = useSearchParamsUpdater();
   const todayIso = toISODate(new Date());
 
   // Selected date and month are URL-driven so events are linkable from elsewhere.
-  const dateParam = params.get('date');
-  const selectedIso = dateParam && ISO_DATE.test(dateParam) && !Number.isNaN(parseISODate(dateParam).getTime()) ? dateParam : todayIso;
-  const monthParam = params.get('month');
-  const month = monthParam && /^\d{4}-\d{2}$/.test(monthParam) ? parseISODate(`${monthParam}-01`) : parseISODate(selectedIso);
+  const { selectedIso, month } = resolveView(params, todayIso);
   const openEventId = params.get('event');
 
   const events = useMemo(() => getCalendarEvents(state.seededAt, state.enrolments), [state.seededAt, state.enrolments]);
@@ -46,17 +58,21 @@ export default function CalendarPage() {
   const openEvent = events.find((e) => e.id === openEventId) ?? null;
 
   function setParam(updates: Record<string, string | null>) {
-    const next = new URLSearchParams(params);
-    for (const [k, v] of Object.entries(updates)) {
-      if (v === null) next.delete(k);
-      else next.set(k, v);
-    }
-    setParams(next, { replace: true });
+    updateParams((next) => {
+      for (const [k, v] of Object.entries(updates)) {
+        if (v === null) next.delete(k);
+        else next.set(k, v);
+      }
+    });
   }
 
   function shiftMonth(delta: number) {
-    const target = new Date(month.getFullYear(), month.getMonth() + delta, 1);
-    setParam({ month: `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}` });
+    // Compute from the latest intended month, not this render's, so rapid clicks each count.
+    updateParams((next) => {
+      const current = resolveView(next, todayIso).month;
+      const target = new Date(current.getFullYear(), current.getMonth() + delta, 1);
+      next.set('month', `${target.getFullYear()}-${String(target.getMonth() + 1).padStart(2, '0')}`);
+    });
   }
 
   function selectDate(iso: string) {

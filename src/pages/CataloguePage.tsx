@@ -1,9 +1,9 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { Check, SearchX, SlidersHorizontal } from 'lucide-react';
 import type { CourseCategory, Difficulty } from '../types';
 import { useAppState } from '../hooks/useAppState';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useSearchParamsUpdater } from '../hooks/useSearchParamsUpdater';
 import { useEnrolWithFeedback } from '../hooks/useEnrolWithFeedback';
 import { CATEGORIES, COURSES, DIFFICULTIES, getCourseDuration } from '../data/courses';
 import { filterCourses, getProgress, getStatus } from '../lib/courses';
@@ -33,22 +33,38 @@ export default function CataloguePage() {
   useDocumentTitle('Course Catalogue');
   const { state } = useAppState();
   const enrolWithFeedback = useEnrolWithFeedback();
-  const [params, setParams] = useSearchParams();
+  // Filters live in the URL so results are shareable and survive refresh / back navigation.
+  // The search box keeps its own state so fast typing is never overwritten by a lagging URL;
+  // it re-syncs only when the URL changes from elsewhere (back/forward, the top-bar search).
+  const [params, updateParams] = useSearchParamsUpdater({
+    onExternalChange: (next) => setSearchText(next.get('q') ?? ''),
+  });
+  const [searchText, setSearchText] = useState(() => params.get('q') ?? '');
   const [filtersOpen, setFiltersOpen] = useState(false);
 
-  // Filters live in the URL so results are shareable and survive refresh / back navigation.
-  const query = params.get('q') ?? '';
   const categories = readList<CourseCategory>(params, 'category', CATEGORIES);
   const difficulties = readList<Difficulty>(params, 'level', DIFFICULTIES);
   const enrolmentFilter = (['all', 'enrolled', 'available'].includes(params.get('show') ?? '') ? params.get('show') : 'all') as EnrolmentFilter;
   const sort = ((params.get('sort') ?? 'relevance') in SORT_LABELS ? params.get('sort') ?? 'relevance' : 'relevance') as SortKey;
 
   function update(key: string, value: string | string[] | null) {
-    const next = new URLSearchParams(params);
     const serialised = Array.isArray(value) ? value.join(',') : value;
-    if (!serialised || serialised === 'all' || serialised === 'relevance') next.delete(key);
-    else next.set(key, serialised);
-    setParams(next, { replace: true });
+    updateParams((next) => {
+      if (!serialised || serialised === 'all' || serialised === 'relevance') next.delete(key);
+      else next.set(key, serialised);
+    });
+  }
+
+  function handleSearchChange(value: string) {
+    setSearchText(value);
+    update('q', value);
+  }
+
+  /** Removes every URL parameter except those listed in `keep`. */
+  function clearParams(keep: string[] = []) {
+    updateParams((next) => {
+      for (const key of [...next.keys()]) if (!keep.includes(key)) next.delete(key);
+    });
   }
 
   function toggle<T extends string>(key: string, list: T[], value: T) {
@@ -58,7 +74,7 @@ export default function CataloguePage() {
   const byCourse = useMemo(() => new Map(state.enrolments.map((e) => [e.courseId, e])), [state.enrolments]);
 
   const results = (() => {
-    const filtered = filterCourses(COURSES, { query, categories, difficulties }).filter((course) => {
+    const filtered = filterCourses(COURSES, { query: searchText, categories, difficulties }).filter((course) => {
       if (enrolmentFilter === 'enrolled') return byCourse.has(course.id);
       if (enrolmentFilter === 'available') return !byCourse.has(course.id);
       return true;
@@ -72,7 +88,7 @@ export default function CataloguePage() {
   })();
 
   const activeFilterCount = categories.length + difficulties.length + (enrolmentFilter !== 'all' ? 1 : 0);
-  const hasAnyFilter = activeFilterCount > 0 || query.trim() !== '';
+  const hasAnyFilter = activeFilterCount > 0 || searchText.trim() !== '';
 
   const filterPanel = (
     <div className="space-y-6">
@@ -111,11 +127,7 @@ export default function CataloguePage() {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => {
-            const next = new URLSearchParams();
-            if (query) next.set('q', query);
-            setParams(next, { replace: true });
-          }}
+          onClick={() => clearParams(['q'])}
         >
           Clear all filters
         </Button>
@@ -136,8 +148,8 @@ export default function CataloguePage() {
           hideLabel
           type="search"
           placeholder="Search by title, skill or instructor"
-          value={query}
-          onChange={(e) => update('q', e.target.value)}
+          value={searchText}
+          onChange={(e) => handleSearchChange(e.target.value)}
           wrapperClassName="flex-1"
         />
         <div className="flex gap-3">
@@ -175,10 +187,10 @@ export default function CataloguePage() {
         <section aria-label="Course results">
           <p className="mb-3 text-sm text-slate-600" aria-live="polite">
             Showing <span className="font-semibold text-slate-900">{results.length}</span> of {COURSES.length} courses
-            {query.trim() && (
+            {searchText.trim() && (
               <>
                 {' '}
-                for “<span className="font-medium text-slate-900">{query.trim()}</span>”
+                for “<span className="font-medium text-slate-900">{searchText.trim()}</span>”
               </>
             )}
           </p>
@@ -189,7 +201,13 @@ export default function CataloguePage() {
               description="Try a broader search term or remove some filters."
               action={
                 hasAnyFilter ? (
-                  <Button variant="secondary" onClick={() => setParams(new URLSearchParams(), { replace: true })}>
+                  <Button
+                    variant="secondary"
+                    onClick={() => {
+                      setSearchText('');
+                      clearParams();
+                    }}
+                  >
                     Reset search and filters
                   </Button>
                 ) : undefined

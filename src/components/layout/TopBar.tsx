@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type RefObject } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Bell, ChevronDown, LogOut, Menu, MessageSquarePlus, RotateCcw, Search, UserRound, X } from 'lucide-react';
 import { useAppState } from '../../hooks/useAppState';
@@ -9,12 +9,14 @@ import { formatRelative } from '../../lib/date';
 import { cn } from '../../lib/cn';
 
 interface TopBarProps {
+  /** Lets the layout return focus to the menu button when the mobile drawer closes. */
+  menuButtonRef?: RefObject<HTMLButtonElement | null>;
   onOpenMenu: () => void;
   onOpenFeedback: () => void;
   onResetDemo: () => void;
 }
 
-export function TopBar({ onOpenMenu, onOpenFeedback, onResetDemo }: TopBarProps) {
+export function TopBar({ menuButtonRef, onOpenMenu, onOpenFeedback, onResetDemo }: TopBarProps) {
   const { state } = useAppState();
   const { profile, notifications } = state;
   const unread = notifications.filter((n) => !n.read).length;
@@ -24,6 +26,7 @@ export function TopBar({ onOpenMenu, onOpenFeedback, onResetDemo }: TopBarProps)
     <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/85">
       <div className="flex h-16 items-center gap-2 px-4 sm:gap-3 sm:px-6">
         <button
+          ref={menuButtonRef}
           type="button"
           onClick={onOpenMenu}
           className="-ml-1 rounded-lg p-2 text-slate-700 hover:bg-slate-100 lg:hidden"

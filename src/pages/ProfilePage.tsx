@@ -49,10 +49,11 @@ export default function ProfilePage() {
       <Card padded={false} className="overflow-hidden">
         <div className="h-20 bg-navy-900 sm:h-24" aria-hidden="true" />
         <div className="px-5 pb-5 sm:px-6">
-          <div className="-mt-10 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-              <Avatar firstName={profile.firstName} lastName={profile.lastName} size="xl" className="ring-4 ring-white" />
-              <div className="sm:pb-1">
+          {/* Only the avatar overlaps the banner; the name and title always sit on the white surface. */}
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
+              <Avatar firstName={profile.firstName} lastName={profile.lastName} size="xl" className="-mt-10 ring-4 ring-white" />
+              <div className="min-w-0 sm:pt-3">
                 <h2 className="text-xl font-semibold text-slate-900 sm:text-2xl">
                   {profile.firstName} {profile.lastName}
                 </h2>
@@ -61,7 +62,7 @@ export default function ProfilePage() {
                 </p>
               </div>
             </div>
-            <Button variant="secondary" onClick={() => setEditing(true)} className="self-start sm:self-auto">
+            <Button variant="secondary" onClick={() => setEditing(true)} className="self-start sm:mt-3">
               <Pencil className="h-4 w-4" aria-hidden="true" /> Edit profile
             </Button>
           </div>
@@ -84,7 +85,8 @@ export default function ProfilePage() {
         <MiniStat icon={Target} label="Path progress" value={`${pathProgress}%`} />
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      {/* grid-cols-1 = minmax(0, 1fr): lets cards shrink below their content's intrinsic width on phones. */}
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <SkillsCard profile={profile} onChange={(skills) => updateProfile({ skills })} />
         <GoalsCard
           profile={profile}
@@ -124,7 +126,7 @@ export default function ProfilePage() {
         )}
       </Card>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <Card as="section" aria-labelledby="completed-heading">
           <CardHeader id="completed-heading" title="Completed courses" description={`${completed.length} course${completed.length === 1 ? '' : 's'} completed`} />
           {completed.length === 0 ? (
@@ -237,7 +239,7 @@ function SkillsCard({ profile, onChange }: { profile: EmployeeProfile; onChange:
   }
 
   return (
-    <Card as="section" aria-labelledby="skills-heading">
+    <Card as="section" aria-labelledby="skills-heading" className="min-w-0">
       <CardHeader id="skills-heading" title="Skills" description="Self-assessed proficiency (1–5)" />
       {profile.skills.length === 0 ? (
         <p className="mb-4 rounded-lg bg-slate-50 p-4 text-center text-sm text-slate-500">Add skills to track your development over time.</p>
@@ -296,7 +298,7 @@ function SkillsCard({ profile, onChange }: { profile: EmployeeProfile; onChange:
             setName(e.target.value);
             setError(undefined);
           }}
-          wrapperClassName="flex-1"
+          wrapperClassName="min-w-0 flex-1"
         />
         <Button type="submit" variant="secondary">
           <Plus className="h-4 w-4" aria-hidden="true" /> Add
@@ -330,7 +332,7 @@ function GoalsCard({
   }
 
   return (
-    <Card as="section" aria-labelledby="goals-heading">
+    <Card as="section" aria-labelledby="goals-heading" className="min-w-0">
       <CardHeader
         id="goals-heading"
         title="Development goals"
@@ -378,7 +380,7 @@ function GoalsCard({
             setText(e.target.value);
             setError(undefined);
           }}
-          wrapperClassName="flex-1"
+          wrapperClassName="min-w-0 flex-1"
         />
         <Button type="submit" variant="secondary">
           <Plus className="h-4 w-4" aria-hidden="true" /> Add
