@@ -1,5 +1,8 @@
 import type { AppNotification, AppState, Enrolment } from '../types';
-import { isoTimestampDaysAgo } from '../lib/date';
+import { formatDate, isoTimestampDaysAgo } from '../lib/date';
+import { getCourseDueDate } from '../lib/courses';
+import { getCourse } from './courses';
+import { getTrainingEvents } from './events';
 import { DEMO_PROFILE } from './profile';
 
 export const STATE_VERSION = 1;
@@ -27,12 +30,24 @@ function seedEnrolments(now: Date): Enrolment[] {
   ];
 }
 
+/** e.g. "Thu 3 Dec" — absolute dates stay accurate however long ago the notification was sent. */
+function shortDate(iso: string): string {
+  return formatDate(iso, { weekday: 'short', day: 'numeric', month: 'short' });
+}
+
 function seedNotifications(now: Date): AppNotification[] {
+  // Derive dates from the same sources the dashboard and calendar use, so they always agree
+  // (including the weekend shift applied to scheduled sessions).
+  const seededAt = now.toISOString();
+  const conductCourse = getCourse('code-of-conduct');
+  const conductDue = conductCourse ? getCourseDueDate(conductCourse, seededAt) : null;
+  const practiceLab = getTrainingEvents(seededAt).find((event) => event.id === 'evt-presenting-lab');
+
   return [
     {
       id: 'ntf-1',
       title: 'Mandatory training due soon',
-      message: 'Code of Conduct & Ethical Decision Making is due in 6 days. You have 3 modules remaining.',
+      message: `Code of Conduct & Ethical Decision Making is due ${conductDue ? `on ${shortDate(conductDue)}` : 'soon'}. You have 3 modules remaining.`,
       category: 'deadline',
       createdAt: isoTimestampDaysAgo(0, 1, now),
       read: false,
@@ -40,8 +55,10 @@ function seedNotifications(now: Date): AppNotification[] {
     },
     {
       id: 'ntf-2',
-      title: 'Practice lab starts in 2 days',
-      message: 'Your Presenting with Impact practice lab is scheduled. Prepare a three-minute talk on any topic.',
+      title: 'Practice lab scheduled',
+      message: `Your Presenting with Impact practice lab is scheduled${
+        practiceLab ? ` for ${shortDate(practiceLab.date)}${practiceLab.startTime ? `, ${practiceLab.startTime}` : ''}` : ''
+      }. Prepare a three-minute talk on any topic.`,
       category: 'course',
       createdAt: isoTimestampDaysAgo(0, 4, now),
       read: false,

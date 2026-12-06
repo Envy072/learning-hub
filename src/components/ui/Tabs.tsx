@@ -14,6 +14,11 @@ interface TabsProps<T extends string> {
   label: string;
   idPrefix: string;
   className?: string;
+  /**
+   * Opt-in: on small screens lay tabs out in a two-column grid instead of a single
+   * horizontally scrolling row, so every tab stays visible. From `sm` up it is a normal row.
+   */
+  wrap?: boolean;
 }
 
 /**
@@ -21,7 +26,7 @@ interface TabsProps<T extends string> {
  * The associated panel should use id `${idPrefix}-panel` and
  * aria-labelledby `${idPrefix}-tab-${value}`.
  */
-export function Tabs<T extends string>({ items, value, onChange, label, idPrefix, className }: TabsProps<T>) {
+export function Tabs<T extends string>({ items, value, onChange, label, idPrefix, className, wrap = false }: TabsProps<T>) {
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
 
   function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>, index: number) {
@@ -40,7 +45,12 @@ export function Tabs<T extends string>({ items, value, onChange, label, idPrefix
     <div
       role="tablist"
       aria-label={label}
-      className={cn('flex gap-1 overflow-x-auto rounded-lg bg-slate-100 p-1 [scrollbar-width:none]', className)}
+      className={cn(
+        wrap
+          ? 'grid grid-cols-2 gap-1 rounded-lg bg-slate-100 p-1 sm:flex'
+          : 'flex gap-1 overflow-x-auto rounded-lg bg-slate-100 p-1 [scrollbar-width:none]',
+        className,
+      )}
     >
       {items.map((item, index) => {
         const selected = item.value === value;
@@ -60,6 +70,7 @@ export function Tabs<T extends string>({ items, value, onChange, label, idPrefix
             onKeyDown={(e) => handleKeyDown(e, index)}
             className={cn(
               'inline-flex shrink-0 items-center gap-2 rounded-md px-3 py-1.5 text-sm font-medium transition-colors',
+              wrap && 'justify-center',
               selected ? 'bg-white text-navy-900 shadow-card' : 'text-slate-600 hover:text-slate-900',
             )}
           >

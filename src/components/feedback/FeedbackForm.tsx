@@ -24,6 +24,7 @@ interface Errors {
 export function FeedbackForm({ page, onCancel, onDone }: FeedbackFormProps) {
   const { addFeedback } = useAppState();
   const ratingLabelId = useId();
+  const ratingErrorId = useId();
   const [rating, setRating] = useState(0);
   const [category, setCategory] = useState<FeedbackCategory | ''>('');
   const [comment, setComment] = useState('');
@@ -86,8 +87,22 @@ export function FeedbackForm({ page, onCancel, onDone }: FeedbackFormProps) {
         <p id={ratingLabelId} className="mb-1.5 text-sm font-medium text-slate-800">
           How would you rate your experience? <span className="text-red-600" aria-hidden="true">*</span>
         </p>
-        <StarRatingInput value={rating} onChange={setRating} labelledBy={ratingLabelId} invalid={Boolean(errors.rating)} />
-        {errors.rating && <p className="mt-1.5 text-xs font-medium text-red-600">{errors.rating}</p>}
+        <StarRatingInput
+          value={rating}
+          onChange={(value) => {
+            setRating(value);
+            // A chosen rating is valid, so drop its error (and the group's link to it) straight away.
+            setErrors((current) => ({ ...current, rating: undefined }));
+          }}
+          labelledBy={ratingLabelId}
+          invalid={Boolean(errors.rating)}
+          describedBy={errors.rating ? ratingErrorId : undefined}
+        />
+        {errors.rating && (
+          <p id={ratingErrorId} className="mt-1.5 text-xs font-medium text-red-600">
+            {errors.rating}
+          </p>
+        )}
       </div>
 
       <SelectField

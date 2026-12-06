@@ -7,12 +7,14 @@ interface StarRatingInputProps {
   onChange: (value: number) => void;
   labelledBy: string;
   invalid?: boolean;
+  /** Id(s) of elements describing the group, e.g. its validation message. */
+  describedBy?: string;
 }
 
 const LABELS = ['Very poor', 'Poor', 'Okay', 'Good', 'Excellent'];
 
 /** Radio-group star rating with arrow-key support. */
-export function StarRatingInput({ value, onChange, labelledBy, invalid }: StarRatingInputProps) {
+export function StarRatingInput({ value, onChange, labelledBy, invalid, describedBy }: StarRatingInputProps) {
   const refs = useRef<Array<HTMLButtonElement | null>>([]);
 
   function handleKeyDown(event: KeyboardEvent<HTMLButtonElement>, rating: number) {
@@ -26,7 +28,13 @@ export function StarRatingInput({ value, onChange, labelledBy, invalid }: StarRa
   }
 
   return (
-    <div role="radiogroup" aria-labelledby={labelledBy} aria-invalid={invalid || undefined} className="flex items-center gap-1">
+    <div
+      role="radiogroup"
+      aria-labelledby={labelledBy}
+      aria-describedby={describedBy}
+      aria-invalid={invalid || undefined}
+      className="flex items-center gap-1"
+    >
       {[1, 2, 3, 4, 5].map((rating) => {
         const active = rating <= value;
         const checked = rating === value;

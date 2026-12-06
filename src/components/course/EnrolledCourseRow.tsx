@@ -39,7 +39,7 @@ export function EnrolledCourseRow({ item, dueLabel, compact = false }: EnrolledC
             </span>
             {dueLabel && <span className="font-medium text-amber-800">{dueLabel}</span>}
           </p>
-          <ProgressBar value={progress} label={`${course.title} progress`} showValue className="mt-2 max-w-md" />
+          <ProgressBar value={progress} label={`${course.title} progress`} showValue className="mt-2" />
         </div>
       </div>
       <ButtonLink

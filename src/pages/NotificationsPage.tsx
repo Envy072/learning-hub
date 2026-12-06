@@ -163,7 +163,8 @@ export default function NotificationsPage() {
                       )}
                       <Button variant="ghost" size="sm" onClick={() => markRead(n.id, !n.read)} aria-label={`Mark “${n.title}” as ${n.read ? 'unread' : 'read'}`}>
                         {n.read ? <Mail className="h-4 w-4" aria-hidden="true" /> : <MailOpen className="h-4 w-4" aria-hidden="true" />}
-                        {n.read ? 'Mark as unread' : 'Mark as read'}
+                        {/* Icon-only on phones so all actions fit one row; the aria-label keeps the full name. */}
+                        <span className="sr-only sm:not-sr-only">{n.read ? 'Mark as unread' : 'Mark as read'}</span>
                       </Button>
                       <Button
                         variant="ghost"
@@ -173,7 +174,7 @@ export default function NotificationsPage() {
                         aria-label={`Delete notification “${n.title}”`}
                       >
                         <Trash2 className="h-4 w-4" aria-hidden="true" />
-                        Delete
+                        <span className="sr-only sm:not-sr-only">Delete</span>
                       </Button>
                     </div>
                   </div>

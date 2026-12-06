@@ -80,6 +80,7 @@ export default function MyLearningPage() {
           <Tabs
             idPrefix="my-learning"
             label="Filter by status"
+            wrap
             value={tab}
             onChange={setTab}
             className="mb-4 w-full sm:w-fit"

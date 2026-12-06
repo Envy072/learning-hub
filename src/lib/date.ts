@@ -48,15 +48,15 @@ export function formatDate(value: string | Date, options?: Intl.DateTimeFormatOp
 export function formatRelative(value: string, now: Date = new Date()): string {
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return 'Unknown time';
+  // Earlier calendar days are described by calendar day (so 23:59 yesterday is "Yesterday" at 00:01),
+  // not by rounding elapsed hours; minutes/hours are only used within the current day.
+  const calendarDays = daysBetween(date, now);
+  if (calendarDays === 1) return 'Yesterday';
+  if (calendarDays > 1) return calendarDays < 7 ? `${calendarDays} days ago` : formatDate(date);
   const diffMinutes = Math.round((now.getTime() - date.getTime()) / 60_000);
   if (diffMinutes < 1) return 'Just now';
   if (diffMinutes < 60) return `${diffMinutes} min ago`;
-  const diffHours = Math.round(diffMinutes / 60);
-  if (diffHours < 24) return `${diffHours} h ago`;
-  const diffDays = Math.round(diffHours / 24);
-  if (diffDays === 1) return 'Yesterday';
-  if (diffDays < 7) return `${diffDays} days ago`;
-  return formatDate(date);
+  return `${Math.min(23, Math.round(diffMinutes / 60))} h ago`;
 }
 
 export function describeDueIn(days: number): string {
