@@ -14,7 +14,8 @@ export function StatCard({ label, value, icon: Icon, hint, children }: StatCardP
   return (
     <Card className="flex flex-col">
       <div className="flex items-start justify-between gap-3">
-        <p className="text-sm font-medium text-slate-600">{label}</p>
+        {/* Reserve two lines on small screens so numbers line up across cards when labels wrap. */}
+        <p className="min-h-10 text-sm font-medium text-slate-600 sm:min-h-0">{label}</p>
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-navy-50 text-navy-700" aria-hidden="true">
           <Icon className="h-[1.125rem] w-[1.125rem]" />
         </span>

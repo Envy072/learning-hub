@@ -14,6 +14,7 @@ import {
   PlayCircle,
   RotateCcw,
   SearchX,
+  Star,
   UserRound,
 } from 'lucide-react';
 import { useAppState } from '../hooks/useAppState';
@@ -33,7 +34,6 @@ import { Badge } from '../components/ui/Badge';
 import { EmptyState } from '../components/ui/EmptyState';
 import { Modal } from '../components/ui/Modal';
 import { ProgressBar } from '../components/ui/ProgressBar';
-import { StarRatingDisplay } from '../components/ui/StarRating';
 import { CategoryThumb, DifficultyBadge, StatusBadge } from '../components/course/meta';
 
 export default function CourseDetailPage() {
@@ -141,8 +141,11 @@ export default function CourseDetailPage() {
               <Meta icon={UserRound} label="Instructor" value={course.instructor} />
               <div>
                 <dt className="text-xs text-slate-500">Rating</dt>
-                <dd className="mt-0.5">
-                  <StarRatingDisplay rating={course.rating} />
+                {/* Same type scale as the neighbouring details (the compact StarRatingDisplay is for course cards). */}
+                <dd className="mt-0.5 flex items-center gap-1.5 text-sm font-medium text-slate-900">
+                  <Star className="h-4 w-4 fill-accent-500 text-accent-500" aria-hidden="true" />
+                  {course.rating.toFixed(1)}
+                  <span className="sr-only"> out of 5</span>
                 </dd>
               </div>
             </dl>
@@ -271,20 +274,27 @@ export default function CourseDetailPage() {
                       isNext ? 'border-navy-300 bg-navy-50/60' : 'border-slate-200',
                     )}
                   >
-                    <button
-                      type="button"
-                      onClick={() => handleToggle(module.id, module.title)}
-                      disabled={!enrolment}
-                      aria-pressed={complete}
-                      aria-label={complete ? `Mark “${module.title}” as not complete` : `Mark “${module.title}” as complete`}
-                      className="shrink-0 rounded-full text-slate-400 hover:text-navy-700 disabled:cursor-not-allowed disabled:opacity-50"
-                    >
-                      {complete ? (
-                        <CheckCircle2 className="h-6 w-6 text-emerald-600" aria-hidden="true" />
-                      ) : (
-                        <Circle className="h-6 w-6" aria-hidden="true" />
-                      )}
-                    </button>
+                    {enrolment ? (
+                      <button
+                        type="button"
+                        onClick={() => handleToggle(module.id, module.title)}
+                        aria-pressed={complete}
+                        aria-label={complete ? `Mark “${module.title}” as not complete` : `Mark “${module.title}” as complete`}
+                        className="shrink-0 rounded-full text-slate-400 hover:text-navy-700"
+                      >
+                        {complete ? (
+                          <CheckCircle2 className="h-6 w-6 text-emerald-600" aria-hidden="true" />
+                        ) : (
+                          <Circle className="h-6 w-6" aria-hidden="true" />
+                        )}
+                      </button>
+                    ) : (
+                      // Not enrolled: a plain status marker, not a disabled control. The section description
+                      // ("enrol to start tracking your progress") explains why modules can't be completed yet.
+                      <span className="shrink-0 text-slate-300" aria-hidden="true" data-testid="module-marker">
+                        <Circle className="h-6 w-6" />
+                      </span>
+                    )}
                     <div className="min-w-0 flex-1">
                       <p className={cn('text-sm font-medium', complete ? 'text-slate-500' : 'text-slate-900')}>
                         <span className="text-slate-500">{index + 1}. </span>

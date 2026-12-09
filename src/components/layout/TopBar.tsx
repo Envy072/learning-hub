@@ -196,7 +196,7 @@ function NotificationMenu({ unread }: { unread: number }) {
           <Bell className="h-5 w-5" aria-hidden="true" />
           {unread > 0 && (
             <span
-              className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-600 px-1 text-[0.625rem] font-bold text-white"
+              className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-500 px-1 text-[0.625rem] font-bold text-navy-950 ring-2 ring-white"
               aria-hidden="true"
             >
               {unread > 9 ? '9+' : unread}

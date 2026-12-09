@@ -1,3 +1,4 @@
+import { useEffect, useState, type SyntheticEvent } from 'react';
 import { NavLink } from 'react-router-dom';
 import { GraduationCap, Lock, MessageSquarePlus, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import { cn } from '../../lib/cn';
@@ -14,6 +15,8 @@ interface SidebarProps {
 
 export function Sidebar({ collapsed, onToggleCollapsed, unreadCount, onOpenFeedback, onClose }: SidebarProps) {
   const isDrawer = Boolean(onClose);
+  const feedbackLabel = useCollapsedLabel(collapsed);
+  const expandLabel = useCollapsedLabel(collapsed);
 
   return (
     <div className="dark-surface flex h-full flex-col bg-navy-900 text-navy-100">
@@ -69,10 +72,11 @@ export function Sidebar({ collapsed, onToggleCollapsed, unreadCount, onOpenFeedb
             collapsed && 'justify-center px-0',
           )}
           aria-label={collapsed ? 'Send feedback' : undefined}
-          title={collapsed ? 'Send feedback' : undefined}
+          {...feedbackLabel.triggerProps}
         >
           <MessageSquarePlus className="h-5 w-5 shrink-0" aria-hidden="true" />
           {!collapsed && 'Send feedback'}
+          {collapsed && <CollapsedLabel rect={feedbackLabel.rect} text="Send feedback" />}
         </button>
         {onToggleCollapsed && (
           <button
@@ -84,9 +88,13 @@ export function Sidebar({ collapsed, onToggleCollapsed, unreadCount, onOpenFeedb
             )}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             aria-expanded={!collapsed}
+            {...expandLabel.triggerProps}
           >
             {collapsed ? (
-              <PanelLeftOpen className="h-5 w-5 shrink-0" aria-hidden="true" />
+              <>
+                <PanelLeftOpen className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <CollapsedLabel rect={expandLabel.rect} text="Expand sidebar" />
+              </>
             ) : (
               <>
                 <PanelLeftClose className="h-5 w-5 shrink-0" aria-hidden="true" />
@@ -107,8 +115,57 @@ interface SidebarLinkProps {
   onNavigate?: () => void;
 }
 
+/**
+ * Visible label for icon-only (collapsed) sidebar controls, shown on hover AND keyboard focus.
+ * Uses fixed positioning from the trigger's rect so the nav's overflow-y-auto can't clip it.
+ * It is rendered inside the trigger and starts flush at its right edge, so moving the pointer
+ * onto the label keeps it open (WCAG 1.4.13 hoverable); Escape dismisses it and scrolling hides it.
+ * Decorative only (aria-hidden): the trigger's accessible name already carries the label.
+ */
+function useCollapsedLabel(enabled: boolean) {
+  const [rect, setRect] = useState<DOMRect | null>(null);
+
+  useEffect(() => {
+    if (!rect) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setRect(null);
+    };
+    const onScroll = () => setRect(null);
+    document.addEventListener('keydown', onKeyDown);
+    document.addEventListener('scroll', onScroll, true);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('scroll', onScroll, true);
+    };
+  }, [rect]);
+
+  const open = (event: SyntheticEvent<HTMLElement>) => setRect(event.currentTarget.getBoundingClientRect());
+  const close = () => setRect(null);
+  return {
+    rect: enabled ? rect : null,
+    triggerProps: enabled ? { onPointerEnter: open, onPointerLeave: close, onFocus: open, onBlur: close } : {},
+  };
+}
+
+function CollapsedLabel({ rect, text }: { rect: DOMRect | null; text: string }) {
+  if (!rect) return null;
+  return (
+    <span
+      aria-hidden="true"
+      data-testid="collapsed-label"
+      className="fixed z-50 pl-2"
+      style={{ left: rect.right, top: rect.top + rect.height / 2, transform: 'translateY(-50%)' }}
+    >
+      <span className="block rounded-md bg-navy-950 px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-white shadow-overlay ring-1 ring-white/15">
+        {text}
+      </span>
+    </span>
+  );
+}
+
 function SidebarLink({ item, collapsed, count, onNavigate }: SidebarLinkProps) {
   const Icon = item.icon;
+  const { rect, triggerProps } = useCollapsedLabel(collapsed);
   const accessibleLabel = [item.label, count > 0 ? `${count} unread` : '', item.restricted ? 'restricted access' : '']
     .filter(Boolean)
     .join(', ');
@@ -118,7 +175,7 @@ function SidebarLink({ item, collapsed, count, onNavigate }: SidebarLinkProps) {
         to={item.to}
         end={item.end}
         onClick={onNavigate}
-        title={collapsed ? item.label : undefined}
+        {...triggerProps}
         aria-label={collapsed || count > 0 || item.restricted ? accessibleLabel : undefined}
         className={({ isActive }) =>
           cn(
@@ -134,6 +191,17 @@ function SidebarLink({ item, collapsed, count, onNavigate }: SidebarLinkProps) {
             <Icon className="h-5 w-5 shrink-0" aria-hidden="true" />
             {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
             {!collapsed && item.restricted && <Lock className="h-3.5 w-3.5 text-navy-300" aria-hidden="true" />}
+            {collapsed && item.restricted && (
+              // Keeps the restricted state visible when labels are hidden (the accessible name already says it).
+              <span
+                className="absolute top-0.5 right-2.5 flex h-4 w-4 items-center justify-center rounded-full bg-navy-700 ring-2 ring-navy-900"
+                aria-hidden="true"
+                data-testid="collapsed-lock"
+              >
+                <Lock className="h-2.5 w-2.5 text-navy-100" />
+              </span>
+            )}
+            {collapsed && <CollapsedLabel rect={rect} text={item.restricted ? `${item.label} (restricted)` : item.label} />}
             {count > 0 &&
               (collapsed ? (
                 <span className="absolute top-1 right-2 h-2 w-2 rounded-full bg-accent-500" aria-hidden="true" />

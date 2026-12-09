@@ -168,6 +168,8 @@ export default function CalendarPage() {
                             <button
                               type="button"
                               onClick={() => setParam({ event: e.id, date: day.iso })}
+                              // Chips truncate in narrow day cells; the native tooltip shows the full title on hover.
+                              title={e.startTime ? `${e.startTime} ${e.title}` : e.title}
                               className={cn('block w-full truncate rounded border-l-2 px-1.5 py-0.5 text-left text-[0.6875rem] font-medium', TYPE_STYLE[e.type].chip)}
                             >
                               {e.startTime && <span className="tabular-nums">{e.startTime} </span>}
@@ -214,7 +216,7 @@ export default function CalendarPage() {
             </h2>
             <p className="text-xs text-slate-500">{monthEvents.length} events in {monthLabel}</p>
             {monthEvents.length === 0 ? (
-              <EmptyState compact icon={CalendarDays} title="Nothing this month" description="Use the arrows to view other months." className="mt-3" />
+              <EmptyState compact variant="inset" icon={CalendarDays} title="Nothing this month" description="Use the arrows to view other months." className="mt-3" />
             ) : (
               <ul className="mt-3 space-y-2">
                 {monthEvents.map((e) => (

@@ -184,7 +184,11 @@ export default function CataloguePage() {
           </div>
         )}
 
-        <section aria-label="Course results">
+        <section aria-labelledby="course-results-heading">
+          {/* Gives the course cards (h3) a parent heading under the page h1. */}
+          <h2 id="course-results-heading" className="sr-only">
+            Course results
+          </h2>
           <p className="mb-3 text-sm text-slate-600" aria-live="polite">
             Showing <span className="font-semibold text-slate-900">{results.length}</span> of {COURSES.length} courses
             {searchText.trim() && (

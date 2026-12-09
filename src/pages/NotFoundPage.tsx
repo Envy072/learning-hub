@@ -9,6 +9,8 @@ export default function NotFoundPage() {
     <div>
       <h1 className="sr-only">Page not found</h1>
       <EmptyState
+        variant="surface"
+        headingLevel="h2"
         icon={Compass}
         title="We couldn’t find that page"
         description="The link may be out of date, or the page may have moved. Try the dashboard or search the course catalogue."

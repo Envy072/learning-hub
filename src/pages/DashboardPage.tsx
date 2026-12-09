@@ -92,9 +92,9 @@ export default function DashboardPage() {
       </section>
 
       {urgent.length > 0 && (
-        <div role="region" aria-label="Upcoming mandatory deadlines" className="flex flex-col gap-3 rounded-card border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center">
-          <AlertTriangle className="h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />
-          <div className="flex-1 text-sm text-amber-900">
+        <div role="region" aria-label="Upcoming mandatory deadlines" className="flex items-start gap-3 rounded-card border border-amber-200 bg-amber-50 p-4 sm:items-center">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 sm:mt-0" aria-hidden="true" />
+          <div className="min-w-0 flex-1 text-sm text-amber-900">
             <p className="font-semibold">
               {urgent.length === 1 ? 'You have a mandatory course due soon' : `You have ${urgent.length} mandatory courses due soon`}
             </p>
@@ -136,6 +136,7 @@ export default function DashboardPage() {
           {continueLearning.length === 0 ? (
             <EmptyState
               compact
+              variant="inset"
               icon={BookOpen}
               title="Nothing in progress"
               description="You’ve completed everything you’re enrolled in. Explore the catalogue to keep growing."
@@ -165,7 +166,7 @@ export default function DashboardPage() {
             }
           />
           {upcoming.length === 0 ? (
-            <EmptyState compact icon={CalendarClock} title="No upcoming training" description="New sessions will appear here when scheduled." />
+            <EmptyState compact variant="inset" icon={CalendarClock} title="No upcoming training" description="New sessions will appear here when scheduled." />
           ) : (
             <ul className="space-y-3">
               {upcoming.map((event) => {
@@ -230,7 +231,7 @@ export default function DashboardPage() {
           ) : (
             <p className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">You’ve completed every milestone on this path.</p>
           )}
-          <ButtonLink to="/learning-path" variant="secondary" size="sm" className="mt-auto self-start">
+          <ButtonLink to="/learning-path" variant="secondary" size="sm" className="mt-4 self-start">
             View learning path
           </ButtonLink>
         </Card>

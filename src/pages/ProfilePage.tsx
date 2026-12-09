@@ -130,7 +130,7 @@ export default function ProfilePage() {
         <Card as="section" aria-labelledby="completed-heading">
           <CardHeader id="completed-heading" title="Completed courses" description={`${completed.length} course${completed.length === 1 ? '' : 's'} completed`} />
           {completed.length === 0 ? (
-            <EmptyState compact icon={Award} title="No completed courses yet" description="Finished courses will be listed here with their completion date." />
+            <EmptyState compact variant="inset" icon={Award} title="No completed courses yet" description="Finished courses will be listed here with their completion date." />
           ) : (
             <ul className="divide-y divide-slate-100">
               {completed.map(({ course, enrolment }) => (
@@ -152,7 +152,7 @@ export default function ProfilePage() {
         <Card as="section" aria-labelledby="activity-heading">
           <CardHeader id="activity-heading" title="Your submissions" description="Feedback and access requests made in this demo" />
           {feedback.length === 0 && accessRequests.length === 0 ? (
-            <EmptyState compact icon={Mail} title="Nothing submitted yet" description="Feedback you send and access requests you make will appear here." />
+            <EmptyState compact variant="inset" icon={Mail} title="Nothing submitted yet" description="Feedback you send and access requests you make will appear here." />
           ) : (
             <ul className="divide-y divide-slate-100">
               {accessRequests.map((r) => (
@@ -278,7 +278,7 @@ function SkillsCard({ profile, onChange }: { profile: EmployeeProfile; onChange:
               <button
                 type="button"
                 onClick={() => onChange(profile.skills.filter((_, i) => i !== index))}
-                className="rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-700"
+                className="rounded-md p-2 text-slate-400 hover:bg-red-50 hover:text-red-700"
                 aria-label={`Remove skill ${skill.name}`}
               >
                 <X className="h-4 w-4" aria-hidden="true" />
@@ -360,7 +360,7 @@ function GoalsCard({
               <button
                 type="button"
                 onClick={() => onChange(profile.goals.filter((g) => g.id !== goal.id))}
-                className="rounded-md p-1 text-slate-400 hover:bg-red-50 hover:text-red-700"
+                className="-my-1.5 rounded-md p-2 text-slate-400 hover:bg-red-50 hover:text-red-700"
                 aria-label={`Delete goal: ${goal.text}`}
               >
                 <Trash2 className="h-4 w-4" aria-hidden="true" />

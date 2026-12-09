@@ -1,5 +1,6 @@
 import { useId, useState } from 'react';
-import { Area, AreaChart, Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { Area, AreaChart, Bar, BarChart, CartesianGrid, LabelList, Rectangle, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import type { RectangleProps } from 'recharts';
 import { Table2 } from 'lucide-react';
 import type { WeeklyActivity } from '../../data/activity';
 
@@ -68,7 +69,7 @@ function TableToggle({ showTable, onToggle, controls }: { showTable: boolean; on
       onClick={onToggle}
       aria-pressed={showTable}
       aria-controls={controls}
-      className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-100"
+      className="inline-flex shrink-0 items-center gap-1.5 rounded-md px-2 py-1 text-xs font-medium whitespace-nowrap text-slate-600 hover:bg-slate-100"
     >
       <Table2 className="h-3.5 w-3.5" aria-hidden="true" />
       {showTable ? 'Show chart' : 'Show table'}
@@ -84,8 +85,8 @@ export function WeeklyActivityChart({ data, weeklyGoal }: { data: WeeklyActivity
   const gradientId = `activity-fill-${id.replace(/[^a-zA-Z0-9_-]/g, '')}`;
   return (
     <figure aria-labelledby={`${id}-title`}>
-      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-        <div>
+      <div className="mb-3 flex items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
           <figcaption id={`${id}-title`} className="text-sm font-semibold text-slate-900">
             Weekly learning time
           </figcaption>
@@ -99,7 +100,7 @@ export function WeeklyActivityChart({ data, weeklyGoal }: { data: WeeklyActivity
         {showTable ? (
           <DataTable caption="Minutes of learning per week" headers={['Week starting', 'Minutes']} rows={data.map((d) => [d.week, `${d.minutes} min`])} />
         ) : (
-          <div className="h-52" role="img" aria-label={`Area chart of weekly learning minutes over ${data.length} weeks, averaging ${average} minutes.`}>
+          <div className="h-52" role="img" aria-label={`Area chart of weekly learning minutes over ${data.length} weeks, averaging ${average} minutes against a goal of ${weeklyGoal} minutes.`}>
             <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 320, height: 200 }}>
               <AreaChart data={data} margin={{ top: 8, right: 8, left: -18, bottom: 0 }}>
                 <defs>
@@ -112,6 +113,13 @@ export function WeeklyActivityChart({ data, weeklyGoal }: { data: WeeklyActivity
                 <XAxis dataKey="week" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: AXIS_TEXT }} interval="preserveStartEnd" />
                 <YAxis tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: AXIS_TEXT }} width={48} />
                 <Tooltip content={<ChartTooltip unit=" min" />} cursor={{ stroke: '#94a3b8', strokeDasharray: '3 3' }} />
+                <ReferenceLine
+                  y={weeklyGoal}
+                  ifOverflow="extendDomain"
+                  stroke="#94a3b8"
+                  strokeDasharray="4 4"
+                  label={{ value: 'Goal', position: 'insideTopRight', fill: AXIS_TEXT, fontSize: 11 }}
+                />
                 <Area
                   type="monotone"
                   dataKey="minutes"
@@ -140,8 +148,8 @@ export function CategoryProgressChart({ data }: { data: CategoryProgress[] }) {
   const id = useId();
   return (
     <figure aria-labelledby={`${id}-title`}>
-      <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-        <div>
+      <div className="mb-3 flex items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
           <figcaption id={`${id}-title`} className="text-sm font-semibold text-slate-900">
             Progress by category
           </figcaption>
@@ -161,12 +169,24 @@ export function CategoryProgressChart({ data }: { data: CategoryProgress[] }) {
             aria-label={`Bar chart of average progress by category: ${data.map((d) => `${d.category} ${d.progress}%`).join(', ')}.`}
           >
             <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 320, height: 200 }}>
-              <BarChart data={data} layout="vertical" margin={{ top: 0, right: 12, left: 0, bottom: 0 }} barCategoryGap={8}>
+              <BarChart data={data} layout="vertical" margin={{ top: 0, right: 40, left: 0, bottom: 0 }} barCategoryGap={8}>
                 <CartesianGrid horizontal={false} stroke={GRID} />
                 <XAxis type="number" domain={[0, 100]} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: AXIS_TEXT }} unit="%" />
                 <YAxis type="category" dataKey="category" tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: AXIS_TEXT }} width={112} />
                 <Tooltip content={<ChartTooltip unit="%" />} cursor={{ fill: '#f1f5f9' }} />
-                <Bar dataKey="progress" fill={NAVY} radius={[0, 4, 4, 0]} maxBarSize={18} isAnimationActive={false} />
+                <Bar
+                  dataKey="progress"
+                  fill={NAVY}
+                  radius={[0, 4, 4, 0]}
+                  maxBarSize={18}
+                  isAnimationActive={false}
+                  // A custom shape keeps zero-width (0%) entries, which Recharts otherwise drops along with their
+                  // value label. Rectangle draws nothing at width 0, so no misleading stub bar appears.
+                  shape={(props: RectangleProps) => <Rectangle {...props} />}
+                >
+                  {/* Value labels make every category readable, including 0% rows that have no visible bar. */}
+                  <LabelList dataKey="progress" position="right" formatter={(v) => `${v}%`} fill="#334155" fontSize={11} />
+                </Bar>
               </BarChart>
             </ResponsiveContainer>
           </div>

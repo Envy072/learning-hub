@@ -44,7 +44,7 @@ export function getCalendarEvents(seededAt: string, enrolments: Enrolment[]): Tr
     return [
       {
         id: `deadline-${course.id}`,
-        title: `${course.title} due`,
+        title: `Due: ${course.title}`,
         type: 'deadline' as const,
         date: due,
         location: 'Online · Self-paced',

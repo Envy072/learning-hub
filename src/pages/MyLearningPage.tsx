@@ -126,6 +126,7 @@ export default function MyLearningPage() {
             {visible.length === 0 ? (
               <EmptyState
                 compact
+                variant="inset"
                 icon={SearchX}
                 title="No courses match"
                 description={hasFilters ? 'Try a different search term or category.' : 'There are no courses with this status yet.'}
