@@ -42,16 +42,18 @@ export function EnrolledCourseRow({ item, dueLabel, compact = false }: EnrolledC
           <ProgressBar value={progress} label={`${course.title} progress`} showValue className="mt-2" />
         </div>
       </div>
-      <ButtonLink
-        to={target}
-        variant={status === 'completed' ? 'secondary' : 'primary'}
-        size="sm"
-        className="self-start sm:self-center"
-        aria-label={`${actionLabel} ${course.title}`}
-      >
-        <ActionIcon className="h-4 w-4" aria-hidden="true" />
-        {actionLabel}
-      </ButtonLink>
+      {/* A minimum-width action column, so progress bars line up whether the button says Start, Continue or Review. */}
+      <div className="flex shrink-0 self-start sm:min-w-28 sm:justify-end sm:self-center">
+        <ButtonLink
+          to={target}
+          variant={status === 'completed' ? 'secondary' : 'primary'}
+          size="sm"
+          aria-label={`${actionLabel} ${course.title}`}
+        >
+          <ActionIcon className="h-4 w-4" aria-hidden="true" />
+          {actionLabel}
+        </ButtonLink>
+      </div>
     </li>
   );
 }
