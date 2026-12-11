@@ -4,6 +4,8 @@ A frontend demonstration of an employee learning and development portal, built w
 
 > **Demo notice.** Learning Hub is a frontend-only portfolio project, not a production platform. It has no backend, API, database, authentication or multi-user support. All people, courses, events and records are **fictional demo data**, and changes are saved only in the browser's LocalStorage. The project is not affiliated with, endorsed by or based on any company's internal system.
 
+**[View the Portfolio Case Study](docs/case-study.md)**: product decisions, architecture, engineering challenges and the QA process behind the project.
+
 ## Contents
 
 1. [Overview](#overview)
@@ -264,6 +266,16 @@ Screenshots of the real application, captured from a production build using the 
     <td width="50%" valign="top">
       <img src="public/screenshots/profile.png" alt="Profile page with learning statistics, skills and development goals">
       <p><strong>Profile</strong>: learning statistics, skills and development goals.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="public/screenshots/learning-path.png" alt="Learning Path with overall progress, the next recommended action and the first milestones">
+      <p><strong>Learning Path</strong>: milestones that unlock in sequence, and the next recommended action.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="public/screenshots/access-restricted.png" alt="Access-restricted Team Reports page with an explanation and the access request form open">
+      <p><strong>Access restricted</strong>: why access is limited, with a guided access request.</p>
     </td>
   </tr>
 </table>
