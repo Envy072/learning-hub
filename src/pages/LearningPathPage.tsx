@@ -1,9 +1,10 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, Flag, Lock, PlayCircle, Target } from 'lucide-react';
 import { useAppState } from '../hooks/useAppState';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useEnrolWithFeedback } from '../hooks/useEnrolWithFeedback';
+import { useFocusRecovery } from '../hooks/useFocusRecovery';
 import { LEARNING_PATH } from '../data/learningPath';
 import { getMilestoneProgress, getNextAction, getPathProgress, type MilestoneProgress } from '../lib/learningPath';
 import { getStatus } from '../lib/courses';
@@ -25,6 +26,19 @@ export default function LearningPathPage() {
   const overall = getPathProgress(LEARNING_PATH, state.enrolments);
   const completedMilestones = milestones.filter((m) => m.state === 'completed').length;
   const byCourse = new Map(state.enrolments.map((e) => [e.courseId, e]));
+  const recoverFocus = useFocusRecovery();
+  const nextActionRef = useRef<HTMLDivElement>(null);
+  const milestonesRef = useRef<HTMLOListElement>(null);
+
+  // Enrolling replaces the Enrol button, so keep keyboard focus next to where it was.
+  const enrolFromNextAction = (courseId: string) => {
+    recoverFocus(() => nextActionRef.current?.querySelector<HTMLElement>('a[href], button'));
+    enrolWithFeedback(courseId);
+  };
+  const enrolFromMilestone = (courseId: string) => {
+    recoverFocus(() => milestonesRef.current?.querySelector<HTMLElement>(`[data-course-link="${courseId}"]`));
+    enrolWithFeedback(courseId);
+  };
 
   return (
     <div>
@@ -49,7 +63,7 @@ export default function LearningPathPage() {
           <ProgressBar value={overall} label="Learning path progress" size="md" className="mt-4" />
         </Card>
 
-        <Card className="border-navy-200 bg-navy-50/60">
+        <Card ref={nextActionRef} className="border-navy-200 bg-navy-50/60">
           <div className="flex items-center gap-2 text-navy-800">
             <Target className="h-5 w-5" aria-hidden="true" />
             <h2 className="text-sm font-semibold">Next recommended action</h2>
@@ -63,7 +77,7 @@ export default function LearningPathPage() {
                 Completing it moves you closer to finishing <span className="font-medium">{next.milestone.title}</span>.
               </p>
               {next.action === 'enrol' ? (
-                <Button size="sm" className="mt-3" onClick={() => enrolWithFeedback(next.course.id)}>
+                <Button size="sm" className="mt-3" onClick={() => enrolFromNextAction(next.course.id)}>
                   Enrol now
                 </Button>
               ) : (
@@ -82,9 +96,9 @@ export default function LearningPathPage() {
         <h2 id="milestones-heading" className="mb-4 text-base font-semibold text-slate-900">
           Milestones
         </h2>
-        <ol className="relative space-y-4">
+        <ol ref={milestonesRef} className="relative space-y-4">
           {milestones.map((m, index) => (
-            <MilestoneCard key={m.milestone.id} item={m} index={index} isLast={index === milestones.length - 1} byCourse={byCourse} onEnrol={enrolWithFeedback} />
+            <MilestoneCard key={m.milestone.id} item={m} index={index} isLast={index === milestones.length - 1} byCourse={byCourse} onEnrol={enrolFromMilestone} />
           ))}
         </ol>
       </section>
@@ -154,7 +168,7 @@ function MilestoneCard({ item, index, isLast, byCourse, onEnrol }: MilestoneCard
               <li key={course.id} className="flex flex-col gap-2 py-3 last:pb-0 sm:flex-row sm:items-center">
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                   <CategoryThumb category={course.category} size="sm" />
-                  <Link to={`/courses/${course.id}`} className="min-w-0 text-sm font-medium text-slate-900 hover:text-navy-700 hover:underline">
+                  <Link to={`/courses/${course.id}`} data-course-link={course.id} className="min-w-0 text-sm font-medium text-slate-900 hover:text-navy-700 hover:underline">
                     {course.title}
                   </Link>
                 </div>

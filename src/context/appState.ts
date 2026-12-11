@@ -5,17 +5,24 @@ import { getCourse } from '../data/courses';
 export type AppAction =
   | { type: 'enrol'; courseId: string; now: string; notificationId: string }
   | { type: 'unenrol'; courseId: string }
-  | { type: 'toggleModule'; courseId: string; moduleId: string; now: string; notificationId: string }
+  /**
+   * `complete` states the intended result ("mark as complete" / "not complete"), so applying the action
+   * on top of a change saved meanwhile in another tab can't undo it. Without it the module is toggled.
+   */
+  | { type: 'toggleModule'; courseId: string; moduleId: string; complete?: boolean; now: string; notificationId: string }
   | { type: 'touchCourse'; courseId: string; now: string }
   | { type: 'resetCourse'; courseId: string; now: string }
   | { type: 'markRead'; id: string; read: boolean }
   | { type: 'markAllRead' }
   | { type: 'deleteNotification'; id: string }
   | { type: 'clearReadNotifications' }
-  | { type: 'updateProfile'; patch: Partial<EmployeeProfile> }
+  /** A function patch is computed from the latest profile, so list edits never work from an outdated copy. */
+  | { type: 'updateProfile'; patch: ProfilePatch }
   | { type: 'addFeedback'; entry: FeedbackEntry }
   | { type: 'addAccessRequest'; request: AccessRequest }
   | { type: 'replace'; state: AppState };
+
+export type ProfilePatch = Partial<EmployeeProfile> | ((profile: EmployeeProfile) => Partial<EmployeeProfile>);
 
 export function appReducer(state: AppState, action: AppAction): AppState {
   switch (action.type) {
@@ -48,8 +55,10 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       const target = state.enrolments.find((e) => e.courseId === action.courseId);
       if (!course || !target || !course.modules.some((m) => m.id === action.moduleId)) return state;
       const done = new Set(target.completedModuleIds);
-      if (done.has(action.moduleId)) done.delete(action.moduleId);
-      else done.add(action.moduleId);
+      const complete = action.complete ?? !done.has(action.moduleId);
+      if (complete === done.has(action.moduleId)) return state;
+      if (complete) done.add(action.moduleId);
+      else done.delete(action.moduleId);
       // Keep module order stable for predictable "next module" behaviour.
       const completedModuleIds = course.modules.map((m) => m.id).filter((id) => done.has(id));
       const nowComplete = completedModuleIds.length === course.modules.length;
@@ -99,8 +108,10 @@ export function appReducer(state: AppState, action: AppAction): AppState {
       return { ...state, notifications: state.notifications.filter((n) => n.id !== action.id) };
     case 'clearReadNotifications':
       return { ...state, notifications: state.notifications.filter((n) => !n.read) };
-    case 'updateProfile':
-      return { ...state, profile: { ...state.profile, ...action.patch } };
+    case 'updateProfile': {
+      const patch = typeof action.patch === 'function' ? action.patch(state.profile) : action.patch;
+      return { ...state, profile: { ...state.profile, ...patch } };
+    }
     case 'addFeedback':
       return { ...state, feedback: [action.entry, ...state.feedback] };
     case 'addAccessRequest':
@@ -118,14 +129,14 @@ export interface AppStateContextValue {
   state: AppState;
   enrol: (courseId: string) => EnrolResult;
   unenrol: (courseId: string) => void;
-  toggleModule: (courseId: string, moduleId: string) => void;
+  toggleModule: (courseId: string, moduleId: string, complete?: boolean) => void;
   touchCourse: (courseId: string) => void;
   resetCourse: (courseId: string) => void;
   markRead: (id: string, read?: boolean) => void;
   markAllRead: () => void;
   deleteNotification: (id: string) => void;
   clearReadNotifications: () => void;
-  updateProfile: (patch: Partial<EmployeeProfile>) => void;
+  updateProfile: (patch: ProfilePatch) => void;
   addFeedback: (entry: Omit<FeedbackEntry, 'id' | 'createdAt'>) => FeedbackEntry;
   addAccessRequest: (request: Pick<AccessRequest, 'resource' | 'role' | 'justification'>) => AccessRequest;
   resetDemo: () => void;

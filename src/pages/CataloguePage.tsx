@@ -1,10 +1,11 @@
-import { useMemo, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Check, SearchX, SlidersHorizontal } from 'lucide-react';
 import type { CourseCategory, Difficulty } from '../types';
 import { useAppState } from '../hooks/useAppState';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useSearchParamsUpdater } from '../hooks/useSearchParamsUpdater';
 import { useEnrolWithFeedback } from '../hooks/useEnrolWithFeedback';
+import { useFocusRecovery } from '../hooks/useFocusRecovery';
 import { CATEGORIES, COURSES, DIFFICULTIES, getCourseDuration } from '../data/courses';
 import { filterCourses, getProgress, getStatus } from '../lib/courses';
 import { cn } from '../lib/cn';
@@ -41,6 +42,8 @@ export default function CataloguePage() {
   });
   const [searchText, setSearchText] = useState(() => params.get('q') ?? '');
   const [filtersOpen, setFiltersOpen] = useState(false);
+  const recoverFocus = useFocusRecovery();
+  const searchRef = useRef<HTMLInputElement>(null);
 
   const categories = readList<CourseCategory>(params, 'category', CATEGORIES);
   const difficulties = readList<Difficulty>(params, 'level', DIFFICULTIES);
@@ -91,7 +94,7 @@ export default function CataloguePage() {
   const hasAnyFilter = activeFilterCount > 0 || searchText.trim() !== '';
 
   const filterPanel = (
-    <div className="space-y-6">
+    <div className="space-y-6" data-filter-panel>
       <FilterGroup legend="Category">
         {CATEGORIES.map((c) => (
           <FilterChip key={c} label={c} checked={categories.includes(c)} onChange={() => toggle('category', categories, c)} />
@@ -127,7 +130,12 @@ export default function CataloguePage() {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => clearParams(['q'])}
+          onClick={(event) => {
+            // The button hides once no filters remain; stay in the same (desktop or mobile) filter panel.
+            const panel = event.currentTarget.closest<HTMLElement>('[data-filter-panel]');
+            recoverFocus(() => panel?.querySelector<HTMLElement>('input'));
+            clearParams(['q']);
+          }}
         >
           Clear all filters
         </Button>
@@ -144,6 +152,7 @@ export default function CataloguePage() {
 
       <div className="mb-5 flex flex-col gap-3 sm:flex-row">
         <TextField
+          ref={searchRef}
           label="Search the catalogue"
           hideLabel
           type="search"
@@ -158,7 +167,7 @@ export default function CataloguePage() {
             className="lg:hidden"
             onClick={() => setFiltersOpen((o) => !o)}
             aria-expanded={filtersOpen}
-            aria-controls="mobile-filters"
+            aria-controls={filtersOpen ? 'mobile-filters' : undefined}
           >
             <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
             Filters
@@ -208,6 +217,7 @@ export default function CataloguePage() {
                   <Button
                     variant="secondary"
                     onClick={() => {
+                      recoverFocus(() => searchRef.current);
                       setSearchText('');
                       clearParams();
                     }}

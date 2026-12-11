@@ -1,5 +1,7 @@
+import { useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { Check, Clock, Layers } from 'lucide-react';
+import { useFocusRecovery } from '../../hooks/useFocusRecovery';
 import type { Course, CourseStatus } from '../../types';
 import { getCourseDuration } from '../../data/courses';
 import { formatDuration } from '../../lib/format';
@@ -20,6 +22,8 @@ interface CourseCardProps {
 /** Catalogue card. The title is the primary link; the enrol button is a secondary action. */
 export function CourseCard({ course, status, progress, onEnrol, reason }: CourseCardProps) {
   const enrolled = status !== 'not-enrolled';
+  const enrolledRef = useRef<HTMLSpanElement>(null);
+  const recoverFocus = useFocusRecovery();
   return (
     <article className="relative flex h-full flex-col rounded-card border border-slate-200 bg-white p-5 shadow-card transition-shadow hover:shadow-raised has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-navy-500">
       <div className="flex items-start gap-3">
@@ -70,7 +74,12 @@ export function CourseCard({ course, status, progress, onEnrol, reason }: Course
           </div>
           {onEnrol &&
             (enrolled ? (
-              <span className="relative z-10 inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+              // Focusable (not in the Tab order) so keyboard focus can land here when it replaces the Enrol button.
+              <span
+                ref={enrolledRef}
+                tabIndex={-1}
+                className="relative z-10 inline-flex items-center gap-1 rounded text-xs font-semibold text-emerald-700"
+              >
                 <Check className="h-4 w-4" aria-hidden="true" /> Enrolled
               </span>
             ) : (
@@ -78,7 +87,10 @@ export function CourseCard({ course, status, progress, onEnrol, reason }: Course
                 size="sm"
                 variant="secondary"
                 className="relative z-10"
-                onClick={() => onEnrol(course.id)}
+                onClick={() => {
+                  recoverFocus(() => enrolledRef.current);
+                  onEnrol(course.id);
+                }}
                 aria-label={`Enrol in ${course.title}`}
               >
                 Enrol

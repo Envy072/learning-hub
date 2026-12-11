@@ -8,8 +8,11 @@ interface EmptyStateProps {
   action?: ReactNode;
   compact?: boolean;
   className?: string;
-  /** Heading element for the title. Defaults to h3; use h2 when the empty state is a page's main content. */
-  headingLevel?: 'h2' | 'h3';
+  /**
+   * Heading element for the title. Defaults to h3; use h2 when the empty state is a page's main
+   * content, or h1 when it replaces the whole page (e.g. a course that doesn't exist).
+   */
+  headingLevel?: 'h1' | 'h2' | 'h3';
   /**
    * - `dashed` (default): standalone placeholder with a dashed outline.
    * - `inset`: no outline, for use inside an existing card (avoids a border within a border).

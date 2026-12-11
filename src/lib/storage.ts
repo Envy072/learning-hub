@@ -182,6 +182,11 @@ export function loadState(storage: Storage | undefined = safeLocalStorage()): Lo
   } catch {
     return { status: 'recovered', state: createSeedState(), reason: 'Browser storage is unavailable. Changes will not be saved.' };
   }
+  return parseStoredState(raw);
+}
+
+/** Validates a raw stored value (as read from storage) into a state; never throws. */
+export function parseStoredState(raw: string | null): LoadResult {
   if (raw === null) return { status: 'fresh', state: createSeedState() };
 
   try {
@@ -200,9 +205,46 @@ export function loadState(storage: Storage | undefined = safeLocalStorage()): Lo
 }
 
 export function saveState(state: AppState, storage: Storage | undefined = safeLocalStorage()): boolean {
+  return writeRawState(JSON.stringify(state), storage);
+}
+
+/*
+ * Cross-tab support. Every open tab shares this one stored value. Each save also records the ids of
+ * the most recent saves it builds on (newest first), so a tab can tell whether a value saved by
+ * another tab already contains its own latest change or was saved concurrently without it.
+ * The extra `sync` field is ignored by `sanitiseState`, so older saved data stays compatible.
+ */
+export const MAX_REVISIONS = 20;
+
+export function serialiseState(state: AppState, revisions: string[]): string {
+  return JSON.stringify({ ...state, sync: { revisions: revisions.slice(0, MAX_REVISIONS) } });
+}
+
+/** Save ids recorded in a stored value, newest first (empty for older data or anything unreadable). */
+export function readRevisions(raw: string | null): string[] {
+  if (raw === null) return [];
+  try {
+    const parsed: unknown = JSON.parse(raw);
+    const revisions = isRecord(parsed) && isRecord(parsed.sync) ? parsed.sync.revisions : undefined;
+    return Array.isArray(revisions) ? revisions.filter(isString) : [];
+  } catch {
+    return [];
+  }
+}
+
+/** The raw stored value: `null` when nothing is stored, `undefined` when storage can't be read. */
+export function readRawState(storage: Storage | undefined = safeLocalStorage()): string | null | undefined {
+  try {
+    return storage ? storage.getItem(STORAGE_KEY) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+export function writeRawState(raw: string, storage: Storage | undefined = safeLocalStorage()): boolean {
   if (!storage) return false;
   try {
-    storage.setItem(STORAGE_KEY, JSON.stringify(state));
+    storage.setItem(STORAGE_KEY, raw);
     return true;
   } catch {
     return false;

@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import { AlertTriangle, ArrowRight, BookOpen, CalendarClock, CheckCircle2, Library, PlayCircle, Target, TrendingUp } from 'lucide-react';
 import { useAppState } from '../hooks/useAppState';
@@ -12,6 +12,7 @@ import { getWeeklyActivity } from '../data/activity';
 import { LEARNING_PATH } from '../data/learningPath';
 import { getCourse } from '../data/courses';
 import { useEnrolWithFeedback } from '../hooks/useEnrolWithFeedback';
+import { useFocusRecovery } from '../hooks/useFocusRecovery';
 import { Card, CardHeader } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
 import { ButtonLink } from '../components/ui/Button';
@@ -26,7 +27,15 @@ export default function DashboardPage() {
   useDocumentTitle('Dashboard');
   const { state } = useAppState();
   const enrolWithFeedback = useEnrolWithFeedback();
+  const recoverFocus = useFocusRecovery();
+  const recommendedHeadingRef = useRef<HTMLHeadingElement>(null);
   const { profile, enrolments, seededAt } = state;
+
+  // Enrolling removes the card from the recommendations, so keep keyboard focus in this section.
+  const enrolFromRecommendations = (courseId: string) => {
+    recoverFocus(() => recommendedHeadingRef.current);
+    enrolWithFeedback(courseId);
+  };
 
   const stats = useMemo(() => computeStats(enrolments), [enrolments]);
   const enrolled = useMemo(() => getEnrolledCourses(enrolments), [enrolments]);
@@ -240,7 +249,7 @@ export default function DashboardPage() {
       <section aria-labelledby="recommended-heading">
         <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h2 id="recommended-heading" className="text-base font-semibold text-slate-900">
+            <h2 id="recommended-heading" ref={recommendedHeadingRef} tabIndex={-1} className="text-base font-semibold text-slate-900">
               Recommended for you
             </h2>
             <p className="text-sm text-slate-600">Based on your interests, learning path and mandatory training</p>
@@ -255,7 +264,7 @@ export default function DashboardPage() {
           <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {recommendations.map((r) => (
               <li key={r.course.id}>
-                <CourseCard course={r.course} status="not-enrolled" progress={0} onEnrol={enrolWithFeedback} reason={r.reasons[0]} />
+                <CourseCard course={r.course} status="not-enrolled" progress={0} onEnrol={enrolFromRecommendations} reason={r.reasons[0]} />
               </li>
             ))}
           </ul>

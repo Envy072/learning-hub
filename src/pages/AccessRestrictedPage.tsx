@@ -1,8 +1,9 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, CheckCircle2, Clock, HelpCircle, Mail, ShieldAlert, UserCheck } from 'lucide-react';
 import type { AccessRequest } from '../types';
 import { useAppState } from '../hooks/useAppState';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useFocusRecovery } from '../hooks/useFocusRecovery';
 import { formatDate } from '../lib/date';
 import { Card } from '../components/ui/Card';
 import { Badge } from '../components/ui/Badge';
@@ -10,6 +11,7 @@ import { Button, ButtonLink } from '../components/ui/Button';
 import { SelectField, TextAreaField } from '../components/ui/Field';
 
 const RESOURCE = 'Team Reports';
+const CONFIRMATION_HEADING_ID = 'access-request-confirmation-heading';
 const ROLES = ['Team lead (view my team)', 'Area manager (view multiple teams)', 'L&D administrator'];
 
 /**
@@ -25,6 +27,8 @@ export default function AccessRestrictedPage() {
   const [justRequested, setJustRequested] = useState<AccessRequest | null>(null);
   const [formOpen, setFormOpen] = useState(false);
   const request = justRequested ?? existing ?? null;
+  const recoverFocus = useFocusRecovery();
+  const requestButtonRef = useRef<HTMLButtonElement>(null);
 
   return (
     <div className="mx-auto max-w-3xl">
@@ -61,15 +65,20 @@ export default function AccessRestrictedPage() {
 
             {formOpen ? (
               <AccessRequestForm
-                onCancel={() => setFormOpen(false)}
+                onCancel={() => {
+                  recoverFocus(() => requestButtonRef.current);
+                  setFormOpen(false);
+                }}
                 onSubmit={async (input) => {
                   await new Promise((r) => setTimeout(r, 600));
+                  // The form is replaced by the confirmation; move focus to its heading.
+                  recoverFocus(() => document.getElementById(CONFIRMATION_HEADING_ID));
                   setJustRequested(addAccessRequest({ resource: RESOURCE, ...input }));
                 }}
               />
             ) : (
               <div className="mt-6 flex flex-col gap-2 sm:flex-row">
-                <Button size="lg" onClick={() => setFormOpen(true)}>
+                <Button ref={requestButtonRef} size="lg" onClick={() => setFormOpen(true)}>
                   <UserCheck className="h-5 w-5" aria-hidden="true" /> Request access
                 </Button>
                 <ButtonLink to="/" variant="secondary" size="lg">
@@ -118,6 +127,12 @@ function AccessRequestForm({
   const [justification, setJustification] = useState('');
   const [errors, setErrors] = useState<{ role?: string; justification?: string }>({});
   const [submitting, setSubmitting] = useState(false);
+  const roleRef = useRef<HTMLSelectElement>(null);
+
+  // The form only appears after "Request access" is activated, which removes that button: start in the first field.
+  useEffect(() => {
+    roleRef.current?.focus();
+  }, []);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -135,7 +150,7 @@ function AccessRequestForm({
       <h2 id="request-form-heading" className="text-base font-semibold text-slate-900">
         Request access to Team Reports
       </h2>
-      <SelectField label="Access needed" required value={role} error={errors.role} onChange={(e) => setRole(e.target.value)} data-autofocus>
+      <SelectField ref={roleRef} label="Access needed" required value={role} error={errors.role} onChange={(e) => setRole(e.target.value)}>
         <option value="" disabled>
           Choose an access level
         </option>
@@ -179,7 +194,7 @@ function RequestConfirmation({ request, fresh }: { request: AccessRequest; fresh
           <Badge tone="warning" icon={<Clock className="h-3 w-3" aria-hidden="true" />}>
             Pending review
           </Badge>
-          <h1 className="mt-2 text-xl font-semibold text-slate-900 sm:text-2xl">
+          <h1 id={CONFIRMATION_HEADING_ID} tabIndex={-1} className="mt-2 text-xl font-semibold text-slate-900 sm:text-2xl">
             {fresh ? 'Your access request has been submitted' : 'Your access request is being reviewed'}
           </h1>
           <p className="mt-2 text-slate-700">

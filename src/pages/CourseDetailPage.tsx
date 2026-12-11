@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useOutletContext, useParams } from 'react-router-dom';
 import {
   AlertTriangle,
@@ -20,6 +20,7 @@ import {
 import { useAppState } from '../hooks/useAppState';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useEnrolWithFeedback } from '../hooks/useEnrolWithFeedback';
+import { useFocusRecovery } from '../hooks/useFocusRecovery';
 import { useToast } from '../hooks/useToast';
 import { getCourse, getCourseDuration } from '../data/courses';
 import { daysUntil, getCourseDueDate, getNextModuleId, getProgress, getRemainingMinutes, getStatus } from '../lib/courses';
@@ -46,6 +47,14 @@ export default function CourseDetailPage() {
   const { openFeedback } = useOutletContext<LayoutOutletContext>();
   const location = useLocation();
   const [confirm, setConfirm] = useState<'unenrol' | 'reset' | null>(null);
+  const recoverFocus = useFocusRecovery();
+  const enrolButtonRef = useRef<HTMLButtonElement>(null);
+  const nextModuleButtonRef = useRef<HTMLButtonElement>(null);
+  const completedRef = useRef<HTMLDivElement>(null);
+  // Enrolling, finishing the last module, resetting and unenrolling each swap the progress card's
+  // primary control for another; keep keyboard focus on whichever one is now shown.
+  const keepFocusInProgressCard = () =>
+    recoverFocus(() => enrolButtonRef.current ?? nextModuleButtonRef.current ?? completedRef.current);
 
   const enrolment = state.enrolments.find((e) => e.courseId === courseId);
 
@@ -68,6 +77,7 @@ export default function CourseDetailPage() {
   if (!course) {
     return (
       <EmptyState
+        headingLevel="h1"
         icon={SearchX}
         title="Course not found"
         description="This course doesn’t exist or is no longer available in the catalogue."
@@ -90,7 +100,8 @@ export default function CourseDetailPage() {
       return;
     }
     const wasDone = done.has(moduleId);
-    toggleModule(course!.id, moduleId);
+    keepFocusInProgressCard();
+    toggleModule(course!.id, moduleId, !wasDone);
     const willComplete = !wasDone && done.size + 1 === course!.modules.length;
     if (willComplete) {
       notify({ tone: 'success', title: 'Course completed!', description: `Great work finishing ${course!.title}.` });
@@ -171,7 +182,15 @@ export default function CourseDetailPage() {
                 <p className="mt-1 text-sm text-slate-600">
                   Enrol to add it to My Learning and track your progress module by module.
                 </p>
-                <Button className="mt-4 w-full" size="lg" onClick={() => enrolWithFeedback(course.id)}>
+                <Button
+                  ref={enrolButtonRef}
+                  className="mt-4 w-full"
+                  size="lg"
+                  onClick={() => {
+                    keepFocusInProgressCard();
+                    enrolWithFeedback(course.id);
+                  }}
+                >
                   Enrol now
                 </Button>
               </>
@@ -181,7 +200,7 @@ export default function CourseDetailPage() {
                 <p className="mt-2 text-3xl font-semibold text-slate-900 tabular-nums">{progress}%</p>
                 <ProgressBar value={progress} label={`${course.title} progress`} size="md" className="mt-2" />
                 {status === 'completed' ? (
-                  <div className="mt-4 flex items-start gap-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
+                  <div ref={completedRef} tabIndex={-1} className="mt-4 flex items-start gap-2 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">
                     <Award className="h-5 w-5 shrink-0" aria-hidden="true" />
                     <p>
                       Completed on {formatDate(enrolment.completedAt ?? enrolment.lastAccessedAt)}. Well done!
@@ -190,6 +209,7 @@ export default function CourseDetailPage() {
                 ) : (
                   nextModuleId && (
                     <Button
+                      ref={nextModuleButtonRef}
                       className="mt-4 w-full"
                       size="lg"
                       onClick={() => {
@@ -338,6 +358,8 @@ export default function CourseDetailPage() {
             <Button
               variant="danger"
               onClick={() => {
+                // The button that opened this dialog is removed by the action, so focus can't return to it.
+                keepFocusInProgressCard();
                 if (confirm === 'unenrol') {
                   unenrol(course.id);
                   notify({ tone: 'info', title: 'Unenrolled', description: `${course.title} was removed from My Learning.` });

@@ -1,9 +1,11 @@
-import type { HTMLAttributes, ReactNode } from 'react';
+import type { HTMLAttributes, ReactNode, Ref } from 'react';
 import { cn } from '../../lib/cn';
 
 interface CardProps extends HTMLAttributes<HTMLDivElement> {
   as?: 'div' | 'section' | 'article';
   padded?: boolean;
+  /** React 19 passes `ref` as a regular prop; it is forwarded to the rendered element. */
+  ref?: Ref<HTMLDivElement>;
 }
 
 export function Card({ as: Tag = 'div', padded = true, className, ...rest }: CardProps) {

@@ -7,7 +7,8 @@ interface DropdownMenuProps {
     id: string;
     'aria-haspopup': 'menu';
     'aria-expanded': boolean;
-    'aria-controls': string;
+    /** Only set while the menu is open: the menu element is not rendered when closed. */
+    'aria-controls': string | undefined;
     onClick: () => void;
     onKeyDown: (event: KeyboardEvent<HTMLButtonElement>) => void;
   }) => ReactNode;
@@ -71,7 +72,7 @@ export function DropdownMenu({ trigger, children, align = 'right', className }: 
         id,
         'aria-haspopup': 'menu',
         'aria-expanded': open,
-        'aria-controls': menuId,
+        'aria-controls': open ? menuId : undefined,
         onClick: () => setOpen((o) => !o),
         onKeyDown: (event) => {
           if (event.key === 'ArrowDown') {

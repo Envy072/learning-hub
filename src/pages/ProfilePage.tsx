@@ -1,10 +1,11 @@
-import { useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { Award, BookOpen, Briefcase, Building2, CalendarDays, CheckCircle2, Clock, Mail, MapPin, Pencil, Plus, Target, Trash2, UserRound, X } from 'lucide-react';
 import type { CourseCategory, EmployeeProfile, SkillLevel } from '../types';
 import { useAppState } from '../hooks/useAppState';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { useToast } from '../hooks/useToast';
+import { useFocusRecovery } from '../hooks/useFocusRecovery';
 import { CATEGORIES } from '../data/courses';
 import { LEARNING_PATH } from '../data/learningPath';
 import { computeStats, getEnrolledCourses } from '../lib/courses';
@@ -21,6 +22,12 @@ import { SelectField, TextAreaField, TextField } from '../components/ui/Field';
 import { EmptyState } from '../components/ui/EmptyState';
 import { CategoryThumb } from '../components/course/meta';
 
+/** After removing item `index`, focus the same action on the item now in its place (else the previous one), else `fallback`. */
+function neighbourOrFallback(list: HTMLElement | null, action: string, index: number, fallback: HTMLElement | null) {
+  const buttons = list?.querySelectorAll<HTMLElement>(`[data-action="${action}"]`) ?? [];
+  return buttons[index] ?? buttons[index - 1] ?? fallback;
+}
+
 const SKILL_LABELS: Record<SkillLevel, string> = { 1: 'Awareness', 2: 'Developing', 3: 'Proficient', 4: 'Advanced', 5: 'Expert' };
 
 export default function ProfilePage() {
@@ -36,11 +43,12 @@ export default function ProfilePage() {
     .sort((a, b) => (b.enrolment.completedAt ?? '').localeCompare(a.enrolment.completedAt ?? ''));
   const pathProgress = getPathProgress(LEARNING_PATH, enrolments);
 
-  function toggleInterest(category: CourseCategory) {
-    const interests = profile.interests.includes(category)
-      ? profile.interests.filter((c) => c !== category)
-      : [...profile.interests, category];
-    updateProfile({ interests });
+  // List edits are computed from the latest saved profile (see ProfilePatch), not this render's copy,
+  // so a change saved meanwhile in another tab is kept.
+  function setInterest(category: CourseCategory, active: boolean) {
+    updateProfile((latest) => ({
+      interests: active ? [...latest.interests.filter((c) => c !== category), category] : latest.interests.filter((c) => c !== category),
+    }));
   }
 
   return (
@@ -87,10 +95,10 @@ export default function ProfilePage() {
 
       {/* grid-cols-1 = minmax(0, 1fr): lets cards shrink below their content's intrinsic width on phones. */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <SkillsCard profile={profile} onChange={(skills) => updateProfile({ skills })} />
+        <SkillsCard profile={profile} onChange={(update) => updateProfile((latest) => ({ skills: update(latest.skills) }))} />
         <GoalsCard
           profile={profile}
-          onChange={(goals) => updateProfile({ goals })}
+          onChange={(update) => updateProfile((latest) => ({ goals: update(latest.goals) }))}
           onCompleted={(text) => notify({ tone: 'success', title: 'Goal achieved', description: text })}
         />
       </div>
@@ -109,7 +117,7 @@ export default function ProfilePage() {
                 key={c}
                 type="button"
                 aria-pressed={active}
-                onClick={() => toggleInterest(c)}
+                onClick={() => setInterest(c, !active)}
                 className={cn(
                   'inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-medium transition-colors',
                   active ? 'border-navy-700 bg-navy-800 text-white hover:bg-navy-700' : 'border-slate-300 bg-white text-slate-700 hover:bg-slate-50',
@@ -223,9 +231,14 @@ function MiniStat({ icon: Icon, label, value }: { icon: typeof Mail; label: stri
   );
 }
 
-function SkillsCard({ profile, onChange }: { profile: EmployeeProfile; onChange: (skills: EmployeeProfile['skills']) => void }) {
+type ListUpdate<T> = (update: (latest: T[]) => T[]) => void;
+
+function SkillsCard({ profile, onChange }: { profile: EmployeeProfile; onChange: ListUpdate<EmployeeProfile['skills'][number]> }) {
   const [name, setName] = useState('');
   const [error, setError] = useState<string>();
+  const recoverFocus = useFocusRecovery();
+  const listRef = useRef<HTMLUListElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   function add(event: FormEvent) {
     event.preventDefault();
@@ -233,7 +246,8 @@ function SkillsCard({ profile, onChange }: { profile: EmployeeProfile; onChange:
     if (!trimmed) return setError('Enter a skill name.');
     if (trimmed.length > 40) return setError('Keep skill names under 40 characters.');
     if (profile.skills.some((s) => s.name.toLowerCase() === trimmed.toLowerCase())) return setError('You’ve already added this skill.');
-    onChange([...profile.skills, { name: trimmed, level: 1 }]);
+    const isNew = (skills: EmployeeProfile['skills']) => !skills.some((s) => s.name.toLowerCase() === trimmed.toLowerCase());
+    onChange((skills) => (isNew(skills) ? [...skills, { name: trimmed, level: 1 }] : skills));
     setName('');
     setError(undefined);
   }
@@ -244,13 +258,13 @@ function SkillsCard({ profile, onChange }: { profile: EmployeeProfile; onChange:
       {profile.skills.length === 0 ? (
         <p className="mb-4 rounded-lg bg-slate-50 p-4 text-center text-sm text-slate-500">Add skills to track your development over time.</p>
       ) : (
-        <ul className="mb-4 space-y-3">
+        <ul ref={listRef} className="mb-4 space-y-3">
           {profile.skills.map((skill, index) => (
             <li key={skill.name} className="flex items-center gap-3">
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <p className="truncate text-sm font-medium text-slate-900">{skill.name}</p>
-                  <p className="text-xs text-slate-500">{SKILL_LABELS[skill.level]}</p>
+                  <p className="min-w-0 text-sm font-medium break-words text-slate-900">{skill.name}</p>
+                  <p className="shrink-0 text-xs text-slate-500">{SKILL_LABELS[skill.level]}</p>
                 </div>
                 <div className="mt-1.5 flex gap-1" aria-hidden="true">
                   {[1, 2, 3, 4, 5].map((l) => (
@@ -265,7 +279,7 @@ function SkillsCard({ profile, onChange }: { profile: EmployeeProfile; onChange:
                 id={`skill-level-${index}`}
                 value={skill.level}
                 onChange={(e) =>
-                  onChange(profile.skills.map((s, i) => (i === index ? { ...s, level: Number(e.target.value) as SkillLevel } : s)))
+                  onChange((skills) => skills.map((s) => (s.name === skill.name ? { ...s, level: Number(e.target.value) as SkillLevel } : s)))
                 }
                 className="h-8 rounded-md border border-slate-300 bg-white px-1.5 text-sm"
               >
@@ -277,7 +291,11 @@ function SkillsCard({ profile, onChange }: { profile: EmployeeProfile; onChange:
               </select>
               <button
                 type="button"
-                onClick={() => onChange(profile.skills.filter((_, i) => i !== index))}
+                data-action="remove-skill"
+                onClick={() => {
+                  recoverFocus(() => neighbourOrFallback(listRef.current, 'remove-skill', index, inputRef.current));
+                  onChange((skills) => skills.filter((s) => s.name !== skill.name));
+                }}
                 className="rounded-md p-2 text-slate-400 hover:bg-red-50 hover:text-red-700"
                 aria-label={`Remove skill ${skill.name}`}
               >
@@ -289,6 +307,7 @@ function SkillsCard({ profile, onChange }: { profile: EmployeeProfile; onChange:
       )}
       <form onSubmit={add} noValidate className="flex items-start gap-2 border-t border-slate-100 pt-4">
         <TextField
+          ref={inputRef}
           label="New skill"
           hideLabel
           placeholder="Add a skill, e.g. Coaching"
@@ -314,11 +333,14 @@ function GoalsCard({
   onCompleted,
 }: {
   profile: EmployeeProfile;
-  onChange: (goals: EmployeeProfile['goals']) => void;
+  onChange: ListUpdate<EmployeeProfile['goals'][number]>;
   onCompleted: (text: string) => void;
 }) {
   const [text, setText] = useState('');
   const [error, setError] = useState<string>();
+  const recoverFocus = useFocusRecovery();
+  const listRef = useRef<HTMLUListElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const done = profile.goals.filter((g) => g.done).length;
 
   function add(event: FormEvent) {
@@ -326,7 +348,8 @@ function GoalsCard({
     const trimmed = text.trim();
     if (trimmed.length < 3) return setError('Describe your goal in a few words.');
     if (trimmed.length > 120) return setError('Keep goals under 120 characters.');
-    onChange([...profile.goals, { id: createId('goal'), text: trimmed, done: false }]);
+    const goal = { id: createId('goal'), text: trimmed, done: false };
+    onChange((goals) => [...goals, goal]);
     setText('');
     setError(undefined);
   }
@@ -341,15 +364,16 @@ function GoalsCard({
       {profile.goals.length === 0 ? (
         <p className="mb-4 rounded-lg bg-slate-50 p-4 text-center text-sm text-slate-500">No goals yet. Add your first one below.</p>
       ) : (
-        <ul className="mb-4 space-y-2">
-          {profile.goals.map((goal) => (
+        <ul ref={listRef} className="mb-4 space-y-2">
+          {profile.goals.map((goal, index) => (
             <li key={goal.id} className="flex items-start gap-3 rounded-lg border border-slate-200 p-3">
               <input
                 id={goal.id}
                 type="checkbox"
                 checked={goal.done}
                 onChange={() => {
-                  onChange(profile.goals.map((g) => (g.id === goal.id ? { ...g, done: !g.done } : g)));
+                  const done = !goal.done;
+                  onChange((goals) => goals.map((g) => (g.id === goal.id ? { ...g, done } : g)));
                   if (!goal.done) onCompleted(goal.text);
                 }}
                 className="mt-0.5 h-4 w-4 shrink-0 accent-emerald-600"
@@ -359,7 +383,11 @@ function GoalsCard({
               </label>
               <button
                 type="button"
-                onClick={() => onChange(profile.goals.filter((g) => g.id !== goal.id))}
+                data-action="delete-goal"
+                onClick={() => {
+                  recoverFocus(() => neighbourOrFallback(listRef.current, 'delete-goal', index, inputRef.current));
+                  onChange((goals) => goals.filter((g) => g.id !== goal.id));
+                }}
                 className="-my-1.5 rounded-md p-2 text-slate-400 hover:bg-red-50 hover:text-red-700"
                 aria-label={`Delete goal: ${goal.text}`}
               >
@@ -371,6 +399,7 @@ function GoalsCard({
       )}
       <form onSubmit={add} noValidate className="flex items-start gap-2 border-t border-slate-100 pt-4">
         <TextField
+          ref={inputRef}
           label="New goal"
           hideLabel
           placeholder="Add a development goal"

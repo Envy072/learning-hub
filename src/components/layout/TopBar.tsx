@@ -47,7 +47,7 @@ export function TopBar({ menuButtonRef, onOpenMenu, onOpenFeedback, onResetDemo 
             className="rounded-lg p-2 text-slate-700 hover:bg-slate-100 sm:hidden"
             aria-label={mobileSearchOpen ? 'Close search' : 'Search courses'}
             aria-expanded={mobileSearchOpen}
-            aria-controls="mobile-search"
+            aria-controls={mobileSearchOpen ? 'mobile-search' : undefined}
           >
             {mobileSearchOpen ? <X className="h-5 w-5" aria-hidden="true" /> : <Search className="h-5 w-5" aria-hidden="true" />}
           </button>
@@ -185,7 +185,10 @@ function NotificationMenu({ unread }: { unread: number }) {
 
   return (
     <DropdownMenu
-      className="w-[min(22rem,calc(100vw-2rem))]"
+      // On phones the bell is not at the screen edge, so a menu right-aligned to it would run off the
+      // left side. Below `sm` anchor the menu to the header's right edge instead (the header's
+      // backdrop blur makes it the containing block, and it spans the full width at the top).
+      className="w-[min(22rem,calc(100vw-2rem))] max-sm:fixed max-sm:top-12 max-sm:right-4"
       trigger={(props) => (
         <button
           type="button"
@@ -225,7 +228,7 @@ function NotificationMenu({ unread }: { unread: number }) {
                     close();
                     navigate(n.link ?? '/notifications');
                   }}
-                  className="flex w-full gap-3 px-3.5 py-2.5 text-left hover:bg-slate-50 focus:bg-slate-100 focus:outline-none"
+                  className="flex w-full gap-3 px-3.5 py-2.5 text-left hover:bg-slate-50 focus:bg-slate-100 focus:outline-none focus-visible:outline-solid focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-navy-500"
                 >
                   <span
                     className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', n.read ? 'bg-transparent' : 'bg-navy-600')}

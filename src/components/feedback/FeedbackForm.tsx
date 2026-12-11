@@ -1,8 +1,9 @@
-import { useId, useState, type FormEvent } from 'react';
+import { useId, useRef, useState, type FormEvent } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import type { FeedbackCategory } from '../../types';
 import { FEEDBACK_CATEGORIES } from '../../lib/storage';
 import { useAppState } from '../../hooks/useAppState';
+import { useFocusRecovery } from '../../hooks/useFocusRecovery';
 import { Button } from '../ui/Button';
 import { SelectField, TextAreaField } from '../ui/Field';
 import { StarRatingInput } from '../ui/StarRating';
@@ -31,6 +32,10 @@ export function FeedbackForm({ page, onCancel, onDone }: FeedbackFormProps) {
   const [errors, setErrors] = useState<Errors>({});
   const [submitting, setSubmitting] = useState(false);
   const [submittedId, setSubmittedId] = useState<string | null>(null);
+  // Submitting swaps the form for a confirmation (and back again), removing the focused button each time.
+  const recoverFocus = useFocusRecovery();
+  const formRef = useRef<HTMLFormElement>(null);
+  const thanksRef = useRef<HTMLHeadingElement>(null);
 
   function validate(): Errors {
     const next: Errors = {};
@@ -50,6 +55,7 @@ export function FeedbackForm({ page, onCancel, onDone }: FeedbackFormProps) {
     // Brief simulated latency so the submitting state is perceivable.
     await new Promise((resolve) => setTimeout(resolve, 400));
     const entry = addFeedback({ rating, category, comment: comment.trim(), page });
+    recoverFocus(() => thanksRef.current);
     setSubmitting(false);
     setSubmittedId(entry.id);
   }
@@ -58,7 +64,9 @@ export function FeedbackForm({ page, onCancel, onDone }: FeedbackFormProps) {
     return (
       <div role="status" className="py-4 text-center">
         <CheckCircle2 className="mx-auto h-12 w-12 text-emerald-600" aria-hidden="true" />
-        <h3 className="mt-3 text-lg font-semibold text-slate-900">Thanks for your feedback</h3>
+        <h3 ref={thanksRef} tabIndex={-1} className="mt-3 text-lg font-semibold text-slate-900">
+          Thanks for your feedback
+        </h3>
         <p className="mx-auto mt-1 max-w-sm text-sm text-slate-600">
           Your response has been saved on this device. In a production system it would be routed to the Learning &amp; Development team.
         </p>
@@ -67,6 +75,7 @@ export function FeedbackForm({ page, onCancel, onDone }: FeedbackFormProps) {
           <Button
             variant="secondary"
             onClick={() => {
+              recoverFocus(() => formRef.current?.querySelector<HTMLElement>('[role="radio"][tabindex="0"]'));
               setSubmittedId(null);
               setRating(0);
               setCategory('');
@@ -82,7 +91,7 @@ export function FeedbackForm({ page, onCancel, onDone }: FeedbackFormProps) {
   }
 
   return (
-    <form noValidate onSubmit={handleSubmit} className="space-y-5" aria-label="Feedback form">
+    <form ref={formRef} noValidate onSubmit={handleSubmit} className="space-y-5" aria-label="Feedback form">
       <div>
         <p id={ratingLabelId} className="mb-1.5 text-sm font-medium text-slate-800">
           How would you rate your experience? <span className="text-red-600" aria-hidden="true">*</span>

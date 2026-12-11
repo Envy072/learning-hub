@@ -1,8 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { BookOpen, SearchX } from 'lucide-react';
 import type { CourseCategory } from '../types';
 import { useAppState } from '../hooks/useAppState';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
+import { useFocusRecovery } from '../hooks/useFocusRecovery';
 import { daysUntil, getCourseDueDate, getEnrolledCourses, matchesQuery, type EnrolledCourse } from '../lib/courses';
 import { describeDueIn } from '../lib/date';
 import { CATEGORIES } from '../data/courses';
@@ -39,6 +40,8 @@ export default function MyLearningPage() {
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState<CourseCategory | ''>('');
   const [sort, setSort] = useState<SortKey>('recent');
+  const recoverFocus = useFocusRecovery();
+  const searchRef = useRef<HTMLInputElement>(null);
 
   const rows = useMemo<Row[]>(
     () => getEnrolledCourses(state.enrolments).map((e) => ({ ...e, due: getCourseDueDate(e.course, state.seededAt) })),
@@ -95,6 +98,7 @@ export default function MyLearningPage() {
           <Card id="my-learning-panel" role="tabpanel" aria-labelledby={`my-learning-tab-${tab}`}>
             <div className="mb-5 grid gap-3 border-b border-slate-100 pb-5 sm:grid-cols-[1fr_auto_auto]">
               <TextField
+                ref={searchRef}
                 label="Search my courses"
                 hideLabel
                 type="search"
@@ -136,6 +140,8 @@ export default function MyLearningPage() {
                       variant="secondary"
                       size="sm"
                       onClick={() => {
+                        // This button is removed once the filters are cleared.
+                        recoverFocus(() => searchRef.current);
                         setQuery('');
                         setCategory('');
                       }}
