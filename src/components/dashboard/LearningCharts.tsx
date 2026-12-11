@@ -118,7 +118,7 @@ export function WeeklyActivityChart({ data, weeklyGoal }: { data: WeeklyActivity
                   ifOverflow="extendDomain"
                   stroke="#94a3b8"
                   strokeDasharray="4 4"
-                  label={{ value: 'Goal', position: 'insideTopRight', fill: AXIS_TEXT, fontSize: 11 }}
+                  label={{ value: `Goal ${weeklyGoal} min`, position: 'insideTopLeft', fill: AXIS_TEXT, fontSize: 11 }}
                 />
                 <Area
                   type="monotone"

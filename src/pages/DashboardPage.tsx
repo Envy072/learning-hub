@@ -1,6 +1,6 @@
 import { useMemo, useRef } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertTriangle, ArrowRight, BookOpen, CalendarClock, CheckCircle2, Library, PlayCircle, Target, TrendingUp } from 'lucide-react';
+import { AlertTriangle, BookOpen, CalendarClock, Library } from 'lucide-react';
 import { useAppState } from '../hooks/useAppState';
 import { useDocumentTitle } from '../hooks/useDocumentTitle';
 import { computeStats, daysUntil, getCourseDueDate, getEnrolledCourses } from '../lib/courses';
@@ -18,7 +18,7 @@ import { Badge } from '../components/ui/Badge';
 import { ButtonLink } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { ProgressBar } from '../components/ui/ProgressBar';
-import { StatCard } from '../components/dashboard/StatCard';
+import { LearningOverview, NextStepCard } from '../components/dashboard/LearningOverview';
 import { CategoryProgressChart, WeeklyActivityChart } from '../components/dashboard/LearningCharts';
 import { EnrolledCourseRow } from '../components/course/EnrolledCourseRow';
 import { CourseCard } from '../components/course/CourseCard';
@@ -68,6 +68,9 @@ export default function DashboardPage() {
     .filter((e) => e.status !== 'completed' && e.due && daysUntil(e.due) <= 14)
     .sort((a, b) => (a.due ?? '').localeCompare(b.due ?? ''));
 
+  const inProgressMinutesLeft = enrolled.filter((e) => e.status === 'in-progress').reduce((t, e) => t + e.remainingMinutes, 0);
+  const nextEnrolled = nextAction ? enrolled.find((e) => e.course.id === nextAction.course.id) : undefined;
+
   const dueLabelFor = (courseId: string) => {
     const course = getCourse(courseId);
     const due = course ? getCourseDueDate(course, seededAt) : null;
@@ -76,44 +79,43 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6">
-      <section aria-labelledby="welcome-heading" className="rounded-card bg-navy-900 px-5 py-6 text-white sm:px-8 sm:py-7">
-        <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-          <div>
-            <h1 id="welcome-heading" className="text-2xl font-semibold tracking-tight sm:text-[1.75rem]">
-              {greetingFor()}, {profile.firstName}
-            </h1>
-            <p className="mt-1 max-w-xl text-sm text-navy-200 sm:text-base">
-              Continue developing your skills and stay on track with your learning goals.
-            </p>
-          </div>
-          {nextAction && (
-            <div className="dark-surface rounded-xl bg-white/8 p-4 ring-1 ring-white/10 md:max-w-sm">
-              <p className="text-xs font-semibold tracking-wide text-accent-400 uppercase">Recommended next step</p>
-              <p className="mt-1 text-sm font-medium text-white">{nextAction.course.title}</p>
-              <p className="text-xs text-navy-200">Milestone: {nextAction.milestone.title}</p>
-              <ButtonLink to={`/courses/${nextAction.course.id}`} variant="accent" size="sm" className="mt-3">
-                {nextAction.action === 'continue' ? 'Continue course' : nextAction.action === 'start' ? 'Start course' : 'View course'}
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </ButtonLink>
-            </div>
-          )}
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+          {greetingFor()}, {profile.firstName}
+        </h1>
+        <p className="mt-1 text-sm text-slate-600">Here’s where your learning stands and what to do next.</p>
+      </div>
+
+      <div className="grid gap-6 xl:grid-cols-5">
+        <div className="xl:col-span-3">
+          <LearningOverview stats={stats} inProgressMinutesLeft={inProgressMinutesLeft} />
         </div>
-      </section>
+        <div className="flex xl:col-span-2 [&>section]:flex-1">
+          <NextStepCard
+            nextAction={nextAction}
+            enrolled={nextEnrolled}
+            dueLabel={nextAction ? dueLabelFor(nextAction.course.id) : null}
+            pathTitle={LEARNING_PATH.title}
+          />
+        </div>
+      </div>
 
       {urgent.length > 0 && (
-        <div role="region" aria-label="Upcoming mandatory deadlines" className="flex items-start gap-3 rounded-card border border-amber-200 bg-amber-50 p-4 sm:items-center">
-          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700 sm:mt-0" aria-hidden="true" />
-          <div className="min-w-0 flex-1 text-sm text-amber-900">
+        <div role="region" aria-label="Upcoming mandatory deadlines" className="flex items-start gap-3 rounded-card border border-amber-200 bg-amber-50 px-4 py-3">
+          <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-amber-700" aria-hidden="true" />
+          <div className="min-w-0 flex-1 text-sm text-amber-950">
             <p className="font-semibold">
-              {urgent.length === 1 ? 'You have a mandatory course due soon' : `You have ${urgent.length} mandatory courses due soon`}
+              {urgent.length === 1 ? 'Mandatory training due soon' : `${urgent.length} mandatory courses due soon`}
             </p>
-            <ul className="mt-0.5">
+            <ul className="mt-1 space-y-1">
               {urgent.map((u) => (
-                <li key={u.course.id}>
-                  <Link to={`/courses/${u.course.id}`} className="underline underline-offset-2 hover:text-amber-950">
+                <li key={u.course.id} className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <Link to={`/courses/${u.course.id}`} className="font-medium underline underline-offset-2 hover:text-amber-900">
                     {u.course.title}
-                  </Link>{' '}
-                  — {describeDueIn(daysUntil(u.due!)).toLowerCase()} ({u.progress}% complete)
+                  </Link>
+                  <span className="text-amber-900 tabular-nums">
+                    {describeDueIn(daysUntil(u.due!)).toLowerCase()} ({formatDate(u.due!, { weekday: 'short', day: 'numeric', month: 'short' })}) · {u.progress}% complete
+                  </span>
                 </li>
               ))}
             </ul>
@@ -121,17 +123,8 @@ export default function DashboardPage() {
         </div>
       )}
 
-      <section aria-label="Learning statistics" className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
-        <StatCard label="Enrolled courses" value={stats.enrolled} icon={BookOpen} hint={`${stats.notStarted} not started yet`} />
-        <StatCard label="Completed" value={stats.completed} icon={CheckCircle2} hint={`${Math.round(stats.minutesCompleted / 60)} h of learning`} />
-        <StatCard label="In progress" value={stats.inProgress} icon={PlayCircle} hint="Keep the momentum going" />
-        <StatCard label="Overall progress" value={`${stats.overallProgress}%`} icon={TrendingUp}>
-          <ProgressBar value={stats.overallProgress} label="Overall learning progress" className="mt-2" />
-        </StatCard>
-      </section>
-
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card as="section" aria-labelledby="continue-heading" className="lg:col-span-2">
+      <div className="grid gap-6 xl:grid-cols-3">
+        <Card as="section" aria-labelledby="continue-heading" className="xl:col-span-2">
           <CardHeader
             id="continue-heading"
             title="Continue learning"
@@ -184,25 +177,24 @@ export default function DashboardPage() {
                 return (
                   <li key={event.id} className="flex gap-3">
                     <div
-                      className={`flex w-12 shrink-0 flex-col items-center justify-center rounded-lg py-1.5 ${isDeadline ? 'bg-amber-50 text-amber-900' : 'bg-navy-50 text-navy-800'}`}
+                      className={`flex w-12 shrink-0 flex-col items-center justify-center rounded-lg py-1.5 ${isDeadline ? 'bg-amber-50 text-amber-900 ring-1 ring-amber-200 ring-inset' : 'bg-slate-100 text-slate-700'}`}
                     >
                       <span className="text-[0.6875rem] font-semibold uppercase">{formatDate(event.date, { month: 'short' })}</span>
-                      <span className="text-lg leading-none font-semibold">{formatDate(event.date, { day: 'numeric' })}</span>
+                      <span className="text-lg leading-none font-semibold tabular-nums">{formatDate(event.date, { day: 'numeric' })}</span>
                     </div>
                     <div className="min-w-0 flex-1">
                       <Link to={`/calendar?date=${event.date}&event=${event.id}`} className="line-clamp-2 text-sm font-medium text-slate-900 hover:text-navy-700 hover:underline">
                         {event.title}
                       </Link>
-                      <p className="text-xs text-slate-600">
+                      <p className="mt-0.5 text-xs text-slate-600 tabular-nums">
                         {formatDate(event.date, { weekday: 'short', day: 'numeric', month: 'short' })}
                         {event.startTime ? ` · ${event.startTime}` : ''}
                       </p>
-                      <div className="mt-1 flex flex-wrap gap-1.5">
-                        <Badge tone={isDeadline ? 'warning' : 'navy'}>{EVENT_TYPE_LABEL[event.type]}</Badge>
-                        <Badge tone={days <= 3 ? 'danger' : 'neutral'}>
-                          {isDeadline ? describeDueIn(days) : days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`}
-                        </Badge>
-                      </div>
+                      <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-slate-600">
+                        {isDeadline ? <Badge tone="warning">{EVENT_TYPE_LABEL[event.type]}</Badge> : <span className="font-medium text-slate-700">{EVENT_TYPE_LABEL[event.type]}</span>}
+                        <span aria-hidden="true">·</span>
+                        <span>{isDeadline ? describeDueIn(days) : days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : `In ${days} days`}</span>
+                      </p>
                     </div>
                   </li>
                 );
@@ -212,8 +204,8 @@ export default function DashboardPage() {
         </Card>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card as="section" aria-labelledby="analytics-heading" className="lg:col-span-2">
+      <div className="grid gap-6 xl:grid-cols-3">
+        <Card as="section" aria-labelledby="analytics-heading" className="xl:col-span-2">
           <CardHeader id="analytics-heading" title="Learning analytics" description="Your activity and progress at a glance" />
           <div className="grid gap-8 md:grid-cols-2">
             <WeeklyActivityChart data={activity} weeklyGoal={profile.weeklyGoalMinutes} />
@@ -223,17 +215,14 @@ export default function DashboardPage() {
 
         <Card as="section" aria-labelledby="path-heading" className="flex flex-col">
           <CardHeader id="path-heading" title="Learning path" description={LEARNING_PATH.title} />
-          <div className="flex items-center gap-3">
-            <Target className="h-8 w-8 shrink-0 text-navy-600" aria-hidden="true" />
-            <div className="flex-1">
-              <p className="text-2xl font-semibold text-slate-900 tabular-nums">{pathProgress}%</p>
-              <p className="text-xs text-slate-500">Towards {LEARNING_PATH.targetRole}</p>
-            </div>
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <p className="text-2xl font-semibold tracking-tight text-slate-900 tabular-nums">{pathProgress}%</p>
+            <p className="text-sm text-slate-600">towards {LEARNING_PATH.targetRole}</p>
           </div>
           <ProgressBar value={pathProgress} label="Learning path progress" size="md" className="mt-3" />
           {nextAction ? (
             <div className="mt-4 rounded-lg bg-slate-50 p-3 text-sm">
-              <p className="text-xs font-semibold text-slate-500 uppercase">Current milestone</p>
+              <p className="text-xs font-medium text-slate-500">Current milestone</p>
               <p className="mt-0.5 font-medium text-slate-900">{nextAction.milestone.title}</p>
               <p className="mt-0.5 text-slate-600">{nextAction.milestone.description}</p>
             </div>
