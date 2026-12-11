@@ -16,7 +16,7 @@
 
 ## My Role
 
-I initiated Learning Hub and led it as product owner and reviewer. I used Claude Code, an AI coding assistant, for most of the implementation and testing work. Each of the eight commits includes a `Co-Authored-By: Claude Opus 5.5` trailer. The trailers record that AI assistance was involved, but they don't show how much of any commit it produced. The division of work described here is my own account.
+I initiated Learning Hub and led it as product owner and reviewer. I used Claude Code, an AI coding assistant, for most of the implementation and testing work. Every commit in the repository includes a `Co-Authored-By: Claude Opus 5.5` trailer. The trailers record that AI assistance was involved, but they don't show how much of any commit it produced. The division of work described here is my own account.
 
 My contribution:
 
@@ -65,7 +65,7 @@ Learning Hub is a single-page application that simulates an employee learning an
 | **Testing** | Vitest 5, React Testing Library, user-event, jsdom (149 tests) |
 | **Data** | Fictional seed data, persisted in LocalStorage with validation |
 | **Size** | 7,112 lines of application code and 1,560 lines of test code. These are physical lines (`wc -l`, including blanks and comments) in the `.ts` and `.tsx` files under `src/` outside `src/test/`, and all files in `src/test/` (1,471 of them in the `*.test.*` files). |
-| **Timeline** | Eight commits from 27 November to 11 December 2026 (author dates, from the initial commit `84d22a5` to `8d33350`). This document was written afterwards and is not counted. |
+| **Timeline** | Eight commits from 27 November to 11 December 2026 (author dates, from the initial commit `84d22a5` to `8d33350`), followed on 11 December by a dashboard redesign (`e08da6c`) and updated dashboard screenshots (`527a6b2`). Commits that only add or edit this document are not counted. |
 
 The project is deliberately limited to the frontend. Without a backend, the hard problems move into the browser: keeping URL state, React state and stored data consistent; recovering from invalid saved data; keeping several open tabs from overwriting each other; and making a dense, interactive interface work by keyboard and on a 320-pixel screen. Most of this document is about those problems.
 
@@ -177,7 +177,7 @@ Submitting creates a pending request with a reference number, which also appears
 
 ### Supporting features
 
-- **Dashboard.** Recommended next step, mandatory-deadline banner, four statistic cards, Continue Learning, upcoming training, two charts (each with a table view), a learning-path summary and recommendations.
+- **Dashboard.** A learning-statistics card led by overall progress, a recommended next step, a mandatory-deadline strip, Continue Learning, upcoming training, two charts (each with a table view), a learning-path summary and recommendations. Its layout is described in [UX and Design Decisions](#a-dashboard-built-around-progress-and-the-next-step).
 - **Notifications.** Tabs and a category filter; mark read or unread, mark all as read, delete, or clear read items. A top-bar menu shows the latest four.
 - **Profile.** Editable details, statistics, skills with levels, development goals, learning interests (which re-rank recommendations), completed courses and submissions.
 - **Feedback.** Star rating, category and comment, with validation and a short simulated submit.
@@ -193,15 +193,29 @@ Each decision below is implemented. Principles the project does not yet fully me
 
 ### One primary action per screen
 
-**Decision.** The dashboard hero, the learning-path panel and the course progress card each show a single primary button. Secondary actions such as "Reset progress" and "Unenrol" are visually quieter and protected by confirmation dialogs.
+**Decision.** The dashboard's recommended-next-step card, the learning-path panel and the course progress card each show a single primary button. Secondary actions such as "Reset progress" and "Unenrol" are visually quieter and protected by confirmation dialogs.
 
 **Why.** The design assumes a learning portal is visited briefly and often. A clear next step is intended to reduce the decision-making needed on each visit, and keeping destructive actions secondary, behind confirmations, guards against accidental data loss.
 
 ### Deadlines where decisions are made
 
-**Decision.** A mandatory course due within 14 days produces a dashboard banner. The same deadline appears in Continue Learning, My Learning, on the course page and as a calendar entry.
+**Decision.** A mandatory course due within 14 days produces a compact deadline strip on the dashboard, showing the course, how soon it is due, the date and how much is complete. The same deadline appears in Continue Learning, My Learning, on the course page and as a calendar entry.
 
 **Why.** A deadline is only useful if it is seen while the user is deciding what to do. Repeating it in context is intended to make it harder to miss than if it appeared only on a single compliance page. This is a design rationale; it was not measured.
+
+### A dashboard built around progress and the next step
+
+**Decision.** The dashboard was redesigned (`e08da6c`) around a clear order of importance. It previously opened with a large navy greeting banner and four statistic cards of equal weight, so overall progress looked no more important than the number of enrolled courses. It now reads, from the top:
+
+1. **A plain page heading.** The greeting and one line of supporting text, with no banner.
+2. **Learning statistics.** Overall progress (64% in the demo data) is the only large figure. It is followed by a progress bar, the average it represents ("average completion across 8 enrolled courses") and the learning time completed. Below a divider, three secondary metrics share one smaller style: Enrolled, In progress and Completed. Each has a short hint calculated from the same data, such as "1 not started" or "2 h 33 min left".
+3. **Recommended next step.** A separate navy card, the only dark block on the page. It names the course chosen by the learning-path logic, explains it as the next course in the current milestone, shows progress and time left when the course is under way, and ends with one amber action ("Continue course", "Start course" or "View course"). When every milestone is complete, it says so and links to the catalogue instead.
+4. **The mandatory deadline strip,** in amber, only when a deadline is within 14 days.
+5. **Supporting sections:** Continue Learning and upcoming training, then the charts and learning-path summary, then recommendations.
+
+Every figure still comes from the existing calculations; the redesign changed presentation only. Decorative icons were removed from the statistics and learning-path summary, and upcoming sessions no longer use the red error colour for "In 3 days": amber is kept for deadlines.
+
+**Why.** The aim is that a user can answer "how far along am I?" and "what should I do next?" from the first two blocks, then check for obligations, before reading anything else. Giving one figure clear priority, and making the next action the only strongly coloured block, is intended to make the page quicker to scan. As with the other decisions here, this is design reasoning; it was not measured with users.
 
 ### Explainable recommendations
 
@@ -235,7 +249,7 @@ Each decision below is implemented. Principles the project does not yet fully me
 
 ### Restrained, consistent visual design
 
-- **Colour** comes from shared design tokens: navy for navigation and primary actions, slate surfaces, and amber as a sparing accent (unread badges, ratings, the active navigation item). Every status pairs colour with text or an icon.
+- **Colour** comes from shared design tokens: navy for navigation and primary actions, slate surfaces, and amber as a sparing accent (the recommended-next-step button, unread badges, ratings, the active navigation item). Every status pairs colour with text or an icon.
 - **Numbers** use tabular (fixed-width) numerals, so they align and are easy to compare.
 - **Shadows** use three levels: cards, raised elements (hover states and tooltips) and overlays (menus, dialogs, the mobile drawer and toast messages).
 - **Gradients** are not used for decoration. The only one is a faint fill under the weekly-activity line, which shows the shape of the data.
@@ -429,6 +443,7 @@ Several issues only appeared at particular widths:
   - search opens from a top-bar button;
   - catalogue filters collapse behind a "Filters" button;
   - dialogs open as bottom sheets.
+- **Dashboard:** below 1280 px the paired sections stack into one column instead of being squeezed side by side. On a phone, the three secondary metrics stay in one row, with labels that reserve two lines so the values line up. At 390 × 844, overall progress, the secondary metrics and the next-step action all fit on the first screen.
 - **Course page:** on phones the grid places the progress card and its primary action above the module list.
 - **Calendar:** on small screens it shows event dots and a day agenda.
 - **Widths checked:** every route at seven widths from 320 to 1440 px, with no horizontal overflow.
@@ -470,6 +485,7 @@ Quality was handled as a series of review-and-fix cycles. Each finding was ranke
 | `85489ad` | Low-priority fixes | L1–L15: chart clarity, heading hierarchy, target sizes, wording, empty states | `low-fixes.test.tsx` |
 | `cac6d75` | Final QA audit | F-01–F-07: menu position, focus recovery, multi-tab saving, headings, ARIA, focus styles | `qa-fixes.test.tsx` |
 | `8d33350` | Screenshot review | Progress-bar alignment | Verified in the browser |
+| `e08da6c` | Dashboard redesign | Visual hierarchy: one dominant metric, a separate next-step card, a compact deadline strip | Existing 149 tests pass unchanged; browser checks at seven widths |
 
 The final audit was carried out read-only first: findings were reported and approved before any code changed. Fixes then followed a "reproduce, find the root cause, fix, verify" sequence.
 
@@ -529,7 +545,7 @@ These scripts were run during development and are not in the repository.
 | **Data lives in one browser** and is lost when site data is cleared | LocalStorage needs no infrastructure, but it isn't durable or shared across devices. |
 | **Same-moment edits in two tabs are not merged:** the later save wins, and the other tab is told | A true merge would need an action log and replay. This was judged too complex for a demo with a window of a few milliseconds. |
 | **Forms validate on submit,** with an error next to each affected field | Simple and predictable, but errors appear later than they could. |
-| **Four equally weighted statistic cards** on the dashboard | Gives a broad summary, but no single metric takes the lead. |
+| **The dashboard deadline strip comes after progress and the next step;** on a phone it starts at the bottom of the first screen | Progress and the next action were given priority. The same deadline is also shown in Continue Learning and on the calendar. |
 | **Simulated content:** no course player, and the weekly activity chart uses fixed demo data | The focus is on the portal experience, not content delivery. |
 | **One learning path,** English only, dates formatted for `en-GB` | Keeps the data model simple. |
 | **Recommendation weights are judgement calls,** not tuned against data | There was no usage data to tune them with. |
@@ -553,7 +569,6 @@ None of the following is implemented.
 ### UX refinements
 
 - **Earlier validation.** Check fields when the user leaves them, so errors are explained before submission.
-- **Dashboard hierarchy.** Move towards one primary metric with up to three supporting indicators, and remove anything that doesn't help users decide what to do next.
 - **Waiting states for real requests.** Once data comes from a network, explain longer waits instead of showing open-ended spinners, and keep already-loaded content visible while it refreshes.
 - **Change visibility.** Make rescheduled sessions and changed deadlines easy to notice.
 
