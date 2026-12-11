@@ -233,17 +233,46 @@ Accessibility was considered throughout and is covered by automated tests and in
 
 ## Screenshots
 
-> **Placeholders.** Screenshots have not been added yet. The paths below are planned locations, and none of these files exist yet.
+Screenshots of the real application, captured from a production build using the fictional demo data. Desktop views are 1440 × 900 px. The mobile view is 390 px wide.
 
-| View | Screenshot |
-| --- | --- |
-| Dashboard (desktop) | _Placeholder: `docs/screenshots/dashboard-desktop.png`_ |
-| Course Catalogue with filters | _Placeholder: `docs/screenshots/catalogue.png`_ |
-| Course detail and progress | _Placeholder: `docs/screenshots/course-detail.png`_ |
-| Learning Path | _Placeholder: `docs/screenshots/learning-path.png`_ |
-| Training Calendar | _Placeholder: `docs/screenshots/calendar.png`_ |
-| Access-restricted page | _Placeholder: `docs/screenshots/access-restricted.png`_ |
-| Mobile navigation and dashboard | _Placeholder: `docs/screenshots/mobile.png`_ |
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="public/screenshots/dashboard.png" alt="Dashboard with recommended next step, mandatory-deadline banner, learning statistics and upcoming training">
+      <p><strong>Dashboard</strong>: next step, deadline banner, statistics and upcoming training.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="public/screenshots/course-catalogue.png" alt="Course Catalogue filtered to the Leadership and Data and Analytics categories">
+      <p><strong>Course Catalogue</strong>: search, filters and enrolment status, kept in the URL.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="public/screenshots/course-details.png" alt="Course detail page with progress card, module list and related session">
+      <p><strong>Course detail</strong>: progress, next module and related sessions.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="public/screenshots/my-learning.png" alt="My Learning page with status tabs and enrolled courses with progress bars">
+      <p><strong>My Learning</strong>: enrolled courses by status, with progress and resume actions.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="public/screenshots/learning-calendar.png" alt="Training Calendar month view with a selected day and the month agenda">
+      <p><strong>Training Calendar</strong>: sessions and deadlines, with the selected day and month agenda.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="public/screenshots/profile.png" alt="Profile page with learning statistics, skills and development goals">
+      <p><strong>Profile</strong>: learning statistics, skills and development goals.</p>
+    </td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="public/screenshots/mobile-dashboard.png" width="300" alt="Dashboard on a 390 px wide phone screen">
+  <br>
+  <strong>Mobile</strong>: the dashboard on a phone, with the navigation in a menu drawer.
+</p>
 
 ---
 
