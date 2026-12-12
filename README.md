@@ -137,12 +137,13 @@ The project uses a small set of UX principles as a quality reference. The exampl
 | Styling | Tailwind CSS v4, with design tokens defined using CSS `@theme` |
 | Routing | React Router 7, with lazy-loaded application pages |
 | Charts | Recharts 3 |
+| Landing globe | d3-geo 3, topojson-client 3 and world-atlas 2 (Natural Earth 1:110m country borders, public domain); flag-icons 7 (MIT) for national flags and the ISO code table from i18n-iso-countries 7 (MIT). All in a chunk loaded only as the globe approaches; each flag is a separate file fetched the first time its country is named. Licences and attribution are in `public/THIRD-PARTY-NOTICES.txt`, which ships with the build |
 | Icons | Lucide React |
 | Persistence | Browser LocalStorage, validated on load |
 | Testing | Vitest 5, React Testing Library, user-event, jest-dom, jsdom |
 | Linting | ESLint 10 with typescript-eslint, react-hooks and react-refresh plugins |
 
-The runtime dependencies are React, React DOM, React Router, Recharts and Lucide React. There is no backend, API client or separate state-management library.
+The runtime dependencies are React, React DOM, React Router, Recharts and Lucide React, plus d3-geo, topojson-client, world-atlas, flag-icons and i18n-iso-countries for the Landing Page's globe (about 170 kB, 61 kB gzipped, in its own lazily loaded chunk; flags load one by one, on demand). There is no backend, API client or separate state-management library.
 
 ---
 
@@ -151,6 +152,9 @@ The runtime dependencies are React, React DOM, React Router, Recharts and Lucide
 - **Pages and routing.** Each route is a page component in `src/pages`.
   - The Landing Page at `/` is imported directly, so it is part of the main bundle, and it renders outside the application shell.
   - Every other page, including the not-found page, is loaded with `React.lazy` inside a shared `AppLayout`.
+  - The application's routes are defined once in `src/routes` and shared with the Landing Page's live preview.
+- **Landing Page product tour.** One automatic walkthrough of the real application in seven chapters (Dashboard, My Learning, Course Catalogue, Course details, Learning Path, Training Calendar, Development profile) runs in an `<iframe>` from a second entry point, `preview.html`, which loads as the section approaches. Each step, defined in `src/preview/demos.ts`, is applied to the real application: a route and URL parameters, a real link or button pressed, or a real reducer action, with a neutral outline pointing at the part being described. The tour starts by itself when it comes into view and moves from chapter to chapter with a short fade, without reloading the frame or scrolling the page; there are no Play or Replay buttons. It advances only while on screen, in a visible tab and while keyboard focus is not inside it; using the preview hands it to the visitor and the tour resumes a few seconds after they leave it. A finished tour starts again, with fresh demo data, the next time it comes into view. With reduced motion it never advances by itself and offers Previous and Next instead. The preview's state stays in memory (`AppStateProvider` with `persistence="memory"`), so it never reads or changes the saved demo, and a memory router leaves the browser URL unchanged. The two pages talk through a small message protocol that checks the origin, the sending window and each message's shape, including that a requested step exists. The iframe is not sandboxed: it shares the site's origin, so this isolation is enforced by the preview's code and its tests rather than by the browser (see the case study for why a sandbox was not used).
+- **Landing Page themes, colour and motion.** The Landing Page has its own light and dark themes, built from a documented palette of 20 colours taken from a design study (`src/components/landing/palette.ts`, each with its source and use) and organised into semantic tokens. They follow the system setting until the visitor chooses one (saved separately from the demo data). Sections reveal on scroll, the hero shows a live view of the dashboard completing a module, and the journey section plays short glimpses of the catalogue, a course and the learning path. Features shows the portal's six areas as an asymmetrical grid of small working interfaces, beside a draggable canvas globe of real country borders under an illustrative network of 63 great-circle routes between 53 cities (no usage or flight figures), where pointing at, clicking or keyboard-selecting a country shows its name and national flag; a development showcase floats explanatory cards beside the profile; and the closing call to action rises out of a canvas sunburst whose rays and particles lean towards the pointer (up to about 38 px within about 340 px, with frame-rate independent easing), with its own light-theme treatment. Canvases animate only on screen in a visible tab, and all of it respects reduced-motion preferences. None of this applies to the application.
 - **Application shell.** `AppLayout` provides:
   - the sidebar and top bar;
   - a skeleton while a page loads;
@@ -326,7 +330,7 @@ No environment variables, API keys or external services are needed. The app star
 
 ## Testing
 
-At the time of writing, Vitest runs **160 tests across 8 test files**, using React Testing Library in jsdom. Some files generate several tests from one definition, for example one test per search term or seeded date, so the source contains fewer `it(` calls than tests run.
+At the time of writing, Vitest runs **228 tests across 13 test files**, using React Testing Library in jsdom. Some files generate several tests from one definition, for example one test per search term or seeded date, so the source contains fewer `it(` calls than tests run.
 
 | File | Tests | Focus |
 | --- | ---: | --- |
@@ -338,6 +342,11 @@ At the time of writing, Vitest runs **160 tests across 8 test files**, using Rea
 | `low-fixes.test.tsx` | 21 | Chart clarity, badges, typography, sidebar states, heading hierarchy, deadline wording, empty states |
 | `qa-fixes.test.tsx` | 36 | Menu positioning, focus recovery, multi-tab saving, page headings, ARIA relationships, menu focus styles |
 | `landing.test.tsx` | 11 | Landing Page at `/`, calls to action, skip link and section links, screenshots and their phone versions, header call-to-action behaviour, the `/dashboard` route |
+| `landing-interactive.test.tsx` | 14 | Landing themes (system preference, saved choice, the contrast of every token pairing in both themes and the Engineering band, every palette colour defined and used), mobile menu, card dialogs, motion and reduced motion, scroll restoration after Back |
+| `demo-playback.test.tsx` | 7 | Product tour: loading, validated messages, no play or replay controls, every chapter played in order without reloading the frame, pausing off screen and in a background tab (and saying so in its status), handing over to the visitor and resuming, restarting when a finished tour returns, reduced motion, focus returned after a step opens a dialog |
+| `landing-redesign.test.tsx` | 10 | Section navigation and its active state, the hero's live view and reduced motion, the journey section's glimpses, figures in Engineering, palette documentation, the features section, the My Learning and Development chapters in the preview |
+| `landing-visuals.test.tsx` | 27 | Globe country lookup on real borders, the route network's size, spread, hierarchy and city placement, far-side clipping, ISO codes and flags (including the dataset's special cases), drag, tilt limits, hover, persistent selection, keyboard turning, selection and announcements, animation only while on screen; sunburst layout, pointer reach and strength, frame-rate independent easing, smooth settling, touch fallback, pausing and reduced motion; the bento grid's sizes, links and filters; the development showcase's highlights and automatic cycle |
+| `preview.test.tsx` | 10 | Preview message validation, steps applied to the real application, no storage access or `scrollIntoView`, navigation without changing the browser URL, interaction reports |
 
 ```bash
 npm run test:run   # run once
@@ -350,15 +359,18 @@ npm run check      # typecheck, lint, tests and build
 
 ```
 learning-hub/
-├── public/                 Static assets (favicon, screenshots)
-├── index.html
+├── public/                 Static assets (favicon, screenshots, Landing Page font and its licence, third-party notices)
+├── index.html              Application entry (with the Landing Page's pre-paint theme script)
+├── preview.html            Entry for the Landing Page's isolated preview (guided demonstrations)
 ├── vite.config.ts          Vite and Vitest configuration
 ├── eslint.config.js
 ├── tsconfig*.json
 └── src/
     ├── main.tsx            Entry point
     ├── App.tsx             Providers and router
-    ├── AppRoutes.tsx       Route table (Landing Page, then lazy-loaded app pages)
+    ├── AppRoutes.tsx       Route table (Landing Page, then the application routes)
+    ├── routes/             Application routes and lazy-loaded pages, shared with the preview
+    ├── preview/            Isolated preview: entry, in-memory app, message protocol, demonstration steps and spotlight
     ├── index.css           Tailwind setup and design tokens
     ├── types/              Domain types (Course, Enrolment, AppState, …)
     ├── data/               Fictional demo data and initial state
@@ -366,10 +378,10 @@ learning-hub/
     │                       recommendations, calendar, dates, formatting
     ├── context/            App state (reducer, provider) and toast messages
     ├── hooks/              useAppState, useToast, useFocusTrap, useFocusRecovery,
-    │                       useSearchParamsUpdater, useEnrolWithFeedback, useDocumentTitle
+    │                       useSearchParamsUpdater, useEnrolWithFeedback, useDocumentTitle, useScrollLock
     ├── components/
     │   ├── ui/             Reusable design-system components
-    │   ├── landing/        Landing Page building blocks (calls to action, wordmark, screenshots)
+    │   ├── landing/        Landing Page sections, content, theme, motion, dialogs and primitives
     │   ├── layout/         App layout, sidebar, top bar, navigation, error boundary
     │   ├── course/         Course cards, enrolled-course rows, category and status visuals
     │   ├── dashboard/      Statistic cards and charts
@@ -391,6 +403,8 @@ learning-hub/
 - **One learning path.** Paths are not configurable by role.
 - **No localisation.** The interface is in English only, and dates are formatted for `en-GB`.
 - **Validation on submit.** Forms check input when submitted and show an error next to each affected field. They do not validate while the user types or leaves a field.
+- **Landing Page preview isolation.** The preview iframe is not sandboxed. It shares the site's origin, so its isolation from the saved demo comes from its own code (in-memory state and router, validated messages) and tests, not from the browser.
+- **Scripted demonstrations.** The guided demonstrations follow fixed scripts over the real application and find what to point at by headings and selectors; a redesign of those pages would need the scripts updated (tests cover each area). When a visitor explores the preview themselves, application behaviour that focuses or scrolls to an element (for example a course's "Continue" link) can also scroll the Landing Page.
 - **Testing scope.** Automated tests run in jsdom. Responsive and keyboard behaviour was checked manually in a browser, and there is no end-to-end test suite in the repository.
 
 ---

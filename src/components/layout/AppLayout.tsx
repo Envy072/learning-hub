@@ -27,10 +27,12 @@ function readCollapsed(): boolean {
 }
 
 export function AppLayout() {
-  const { state, resetDemo } = useAppState();
+  const { state, resetDemo, persistence } = useAppState();
+  // The Landing Page preview must not write anything to browser storage, including this preference.
+  const storePreference = persistence === 'local';
   const { notify } = useToast();
   const location = useLocation();
-  const [collapsed, setCollapsed] = useState(readCollapsed);
+  const [collapsed, setCollapsed] = useState(() => storePreference && readCollapsed());
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [resetOpen, setResetOpen] = useState(false);
@@ -38,12 +40,13 @@ export function AppLayout() {
   const unread = state.notifications.filter((n) => !n.read).length;
 
   useEffect(() => {
+    if (!storePreference) return;
     try {
       localStorage.setItem(COLLAPSE_KEY, collapsed ? '1' : '0');
     } catch {
       /* non-essential preference */
     }
-  }, [collapsed]);
+  }, [collapsed, storePreference]);
 
   // Move focus to the main region on route change so screen-reader and keyboard users start at the new content.
   const firstRender = useRef(true);

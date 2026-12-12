@@ -8,7 +8,7 @@ describe('Landing Page', () => {
   it('renders at / outside the application shell', async () => {
     renderApp({ route: '/' });
     const heading = await screen.findByRole('heading', { level: 1 });
-    expect(heading).toHaveTextContent('Know what to learn next, what’s due, and how far you’ve come.');
+    expect(heading).toHaveTextContent('Know what to learn next. And how far you’ve come.');
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     // No sidebar, user menu or demo-user greeting: the landing page is public.
     expect(screen.queryByRole('navigation', { name: 'Main navigation' })).not.toBeInTheDocument();
@@ -43,25 +43,26 @@ describe('Landing Page', () => {
     }
   });
 
-  it('uses real screenshots with alt text and fixed dimensions, lazy-loading all but the hero', async () => {
+  it('uses real screenshots with alt text and fixed dimensions, all lazy-loaded below the live hero', async () => {
     renderApp({ route: '/' });
     await screen.findByRole('heading', { level: 1 });
     const images = screen.getAllByRole('img').filter((img) => img.tagName === 'IMG');
-    expect(images).toHaveLength(5);
+    // The product tour's poster (until the preview loads) and the access journey; the hero is a live view.
+    expect(images).toHaveLength(2);
     for (const img of images) {
       expect(img.getAttribute('src')).toMatch(/^\/screenshots\/[a-z-]+\.png$/);
       expect(img).toHaveAttribute('width', '1440');
       expect(img).toHaveAttribute('height', '900');
       expect(img.getAttribute('alt')!.length).toBeGreaterThan(20);
+      expect(img).toHaveAttribute('loading', 'lazy');
     }
-    expect(images[0]).toHaveAttribute('loading', 'eager');
-    for (const img of images.slice(1)) expect(img).toHaveAttribute('loading', 'lazy');
   });
 
   it('states the demo scope plainly', async () => {
     renderApp({ route: '/' });
-    expect(await screen.findByText(/frontend-only prototype/)).toBeInTheDocument();
+    expect(await screen.findByText(/Frontend-only prototype · Fictional demo data/)).toBeInTheDocument();
     const scope = screen.getByRole('heading', { name: 'What this is, and what it isn’t' }).closest('section')!;
+    expect(scope).toHaveAttribute('id', 'about');
     expect(scope).toHaveTextContent('Connected to a backend, accounts or authentication');
     expect(scope).toHaveTextContent('every person, course and record is fictional');
   });
@@ -85,13 +86,7 @@ describe('Dashboard route migration', () => {
     renderApp({ route: '/' });
     await screen.findByRole('heading', { level: 1 });
     const sources = [...document.querySelectorAll('main picture source')];
-    expect(sources.map((s) => s.getAttribute('srcset'))).toEqual([
-      '/screenshots/mobile-dashboard.png',
-      '/screenshots/course-catalogue-mobile.png',
-      '/screenshots/course-details-mobile.png',
-      '/screenshots/learning-path-mobile.png',
-      '/screenshots/access-restricted-mobile.png',
-    ]);
+    expect(sources.map((s) => s.getAttribute('srcset'))).toEqual(['/screenshots/mobile-dashboard.png', '/screenshots/access-restricted-mobile.png']);
     for (const source of sources) expect(source).toHaveAttribute('media', '(max-width: 639px)');
   });
 
@@ -99,20 +94,27 @@ describe('Dashboard route migration', () => {
     afterEach(() => vi.unstubAllGlobals());
 
     it('is hidden while the hero call to action is on screen and returns once it scrolls away', async () => {
-      let notify: (entries: Array<Partial<IntersectionObserverEntry>>) => void = () => {};
+      type Callback = (entries: Array<Partial<IntersectionObserverEntry>>) => void;
+      const callbacks = new Map<Element, Callback>();
       vi.stubGlobal(
         'IntersectionObserver',
         class {
-          constructor(callback: (entries: Array<Partial<IntersectionObserverEntry>>) => void) {
-            notify = callback;
+          callback: Callback;
+          constructor(callback: Callback) {
+            this.callback = callback;
           }
-          observe() {}
+          observe(el: Element) {
+            callbacks.set(el, this.callback);
+          }
+          unobserve() {}
           disconnect() {}
         },
       );
       renderApp({ route: '/' });
       const header = await screen.findByRole('banner');
       const headerCta = within(header).getByRole('link', { name: 'Open the demo' });
+      const heroCta = within(document.getElementById('top')!).getByRole('link', { name: /Open the demo/ });
+      const notify: Callback = (entries) => callbacks.get(heroCta)!(entries);
       // Hidden from the first render, so the first screen never shows two identical buttons.
       expect(headerCta).toHaveClass('max-md:invisible');
       act(() => notify([{ isIntersecting: false }]));

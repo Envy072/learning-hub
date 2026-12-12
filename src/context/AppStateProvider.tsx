@@ -21,6 +21,12 @@ interface AppStateProviderProps {
   children: ReactNode;
   /** Optional initial state, used by tests to start from a known fixture. */
   initialState?: AppState;
+  /**
+   * `local` (default) loads from and saves to localStorage and follows other tabs.
+   * `memory` never reads, writes, clears or listens to storage: state starts from the seed data (or
+   * `initialState`) and lives only as long as the provider. Used by the Landing Page's isolated preview.
+   */
+  persistence?: 'local' | 'memory';
 }
 
 /**
@@ -33,9 +39,14 @@ interface AppStateProviderProps {
  * takes a save to reach the other tab), the later save wins in both tabs, and the tab whose change was
  * replaced says so instead of dropping it silently.
  */
-export function AppStateProvider({ children, initialState }: AppStateProviderProps) {
+export function AppStateProvider({ children, initialState, persistence = 'local' }: AppStateProviderProps) {
   const { notify } = useToast();
+  // Fixed for the provider's lifetime: switching persistence mid-session is not supported.
+  const [memory] = useState(persistence === 'memory');
   const [initial] = useState(() => {
+    if (memory) {
+      return { status: 'loaded' as const, state: initialState ?? createSeedState(), raw: null, revisions: [] as string[], mustSave: false };
+    }
     const raw = readRawState();
     const loaded = initialState ? { status: 'loaded' as const, state: initialState } : loadState();
     return { ...loaded, raw, revisions: initialState ? [] : readRevisions(raw ?? null), mustSave: Boolean(initialState) || loaded.status !== 'loaded' };
@@ -61,6 +72,7 @@ export function AppStateProvider({ children, initialState }: AppStateProviderPro
   /** Saves `next` now. Failures are surfaced, not swallowed. */
   const persist = useCallback(
     (next: AppState) => {
+      if (memory) return;
       const revision = createId('rev');
       const revisions = [revision, ...revisionsRef.current].slice(0, MAX_REVISIONS);
       const raw = serialiseState(next, revisions);
@@ -82,11 +94,12 @@ export function AppStateProvider({ children, initialState }: AppStateProviderPro
       }
       saveFailedRef.current = !ok;
     },
-    [notify],
+    [memory, notify],
   );
 
   /** Adopts the stored state if another tab has saved since this tab last wrote or read it. */
   const syncFromStorage = useCallback((): AppState | null => {
+    if (memory) return null;
     const raw = readRawState();
     // Unchanged, unreadable, or cleared (a reset elsewhere clears, then saves again): nothing to adopt.
     if (raw == null || raw === lastRawRef.current) return null;
@@ -107,7 +120,7 @@ export function AppStateProvider({ children, initialState }: AppStateProviderPro
     revisionsRef.current = revisions;
     show(result.state);
     return result.state;
-  }, [notify, show]);
+  }, [memory, notify, show]);
 
   /** Read-modify-write: applies an action on top of the latest saved state and saves the result. */
   const apply = useCallback(
@@ -137,6 +150,7 @@ export function AppStateProvider({ children, initialState }: AppStateProviderPro
   // Follow saves made in other tabs (the event never fires in the tab that saved), and catch up
   // when a tab becomes visible again in case events were missed while it was suspended.
   useEffect(() => {
+    if (memory) return;
     const onStorage = (event: StorageEvent) => {
       if (event.key === STORAGE_KEY || event.key === null) syncFromStorage();
     };
@@ -149,7 +163,7 @@ export function AppStateProvider({ children, initialState }: AppStateProviderPro
       window.removeEventListener('storage', onStorage);
       document.removeEventListener('visibilitychange', onVisible);
     };
-  }, [syncFromStorage]);
+  }, [memory, syncFromStorage]);
 
   const enrol = useCallback(
     (courseId: string): EnrolResult => {
@@ -191,17 +205,21 @@ export function AppStateProvider({ children, initialState }: AppStateProviderPro
         return request;
       },
       resetDemo: () => {
-        clearState();
+        // In memory mode nothing is stored, so there is nothing to clear (and the real demo data must survive).
+        if (!memory) clearState();
         // Saved as a normal change (keeping the save history), so other open tabs follow the reset quietly.
         const seed = createSeedState();
         show(seed);
         persist(seed);
       },
     }),
-    [apply, persist, show],
+    [apply, memory, persist, show],
   );
 
-  const value = useMemo<AppStateContextValue>(() => ({ state, enrol, ...actions }), [state, enrol, actions]);
+  const value = useMemo<AppStateContextValue>(
+    () => ({ state, enrol, ...actions, persistence: memory ? 'memory' : 'local' }),
+    [state, enrol, actions, memory],
+  );
 
   return <AppStateContext.Provider value={value}>{children}</AppStateContext.Provider>;
 }

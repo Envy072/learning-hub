@@ -7,6 +7,8 @@
  */
 @theme {
   --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Landing Page only. A unique family name, so the app's "Inter" stack above is never affected. */
+  --font-display: "LH Display", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 
   --color-navy-50: #f0f4fa;
   --color-navy-100: #dce5f3;
@@ -24,35 +26,198 @@
   --color-accent-500: #fca311;
   --color-accent-600: #d98806;
 
-  /*
-   * Landing Page identity (Graphite). Used only by the public Landing Page; the app keeps navy/amber.
-   * Contrast rules: orange text only on graphite (5.7:1); on warm neutral use ignition-700 (4.7:1).
-   * Orange buttons carry graphite text (6.2:1), never white (3.1:1).
-   */
-  --color-graphite-950: #0e0f11;
-  --color-graphite-900: #17181b;
-  --color-graphite-800: #202125;
-  --color-graphite-700: #2c2d32;
-  --color-graphite-600: #3e4046;
-  --color-graphite-500: #5c5e64;
-  --color-graphite-400: #8a8b8f;
-  --color-graphite-300: #b4b3b1;
-
-  --color-sand-50: #fbfaf7;
-  --color-sand-100: #f5f2ed;
-  --color-sand-200: #ece8e1;
-  --color-sand-300: #dcd6cc;
-  --color-sand-400: #c4bcaf;
-
-  --color-ignition-400: #ff7a47;
-  --color-ignition-500: #ff5a1f;
-  --color-ignition-600: #e04a12;
-  --color-ignition-700: #b83b0c;
-
   --radius-card: 0.75rem;
   --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.06);
   --shadow-raised: 0 4px 12px rgb(15 23 42 / 0.08), 0 2px 4px rgb(15 23 42 / 0.04);
   --shadow-overlay: 0 20px 40px rgb(15 23 42 / 0.18), 0 4px 12px rgb(15 23 42 / 0.08);
+}
+
+/*
+ * Landing Page semantic colours. Utilities such as `bg-lp-surface` resolve to the active Landing theme,
+ * set by `data-theme` on the `.landing` root. Nothing outside `.landing` defines these variables.
+ */
+@theme inline {
+  --color-lp-bg: var(--lp-bg);
+  --color-lp-bg-alt: var(--lp-bg-alt);
+  --color-lp-surface: var(--lp-surface);
+  --color-lp-surface-2: var(--lp-surface-2);
+  --color-lp-border: var(--lp-border);
+  --color-lp-border-strong: var(--lp-border-strong);
+  --color-lp-fg: var(--lp-fg);
+  --color-lp-fg-muted: var(--lp-fg-muted);
+  --color-lp-fg-subtle: var(--lp-fg-subtle);
+  --color-lp-primary: var(--lp-primary);
+  --color-lp-primary-hover: var(--lp-primary-hover);
+  --color-lp-on-primary: var(--lp-on-primary);
+  --color-lp-focus: var(--lp-focus);
+  --color-lp-overlay: var(--lp-overlay);
+  --color-lp-accent: var(--lp-accent);
+}
+
+/* Instrument Sans (SIL OFL 1.1, see /fonts/InstrumentSans-OFL.txt): variable weight 400-700, Latin subset.
+ * `optional` never swaps fonts after text is shown, so the font cannot cause layout shift; it is preloaded on `/`. */
+@font-face {
+  font-family: "LH Display";
+  src: url("/fonts/instrument-sans-latin-wght.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: optional;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/*
+ * Landing Page colour system, built on the Stripe colour study (Desktop/Stripe-Design-Analysis).
+ * Every `--stripe-*` value is an estimate sampled from the screen recording, never an official brand value:
+ * the first six are documented in design-analysis.md; the gradient hues were sampled from the same recording
+ * for this implementation (sources in the report and in components/landing/palette.ts, which the tests read).
+ * Theme tokens (`--lp-*`) map those colours to roles; a few in-between shades (borders, muted text, dark
+ * surfaces) are derived from them, because the study documents no greys.
+ * Contrast rules (checked by src/test/landing-interactive.test.tsx, which reads these values): text tokens
+ * (fg, fg-muted, fg-subtle, accent) reach 4.5:1 on bg, bg-alt and surface; only fg and fg-muted are used on
+ * surface-2; on-primary reaches 4.5:1 on primary and primary-hover; focus reaches 3:1.
+ */
+.landing {
+  /* Documented in the study (estimates). */
+  --stripe-canvas: #FDFDFD;
+  --stripe-mist: #F5F7FA;
+  --stripe-action: #2B17F2;
+  --stripe-night: #010359;
+  --stripe-glow: #5F5BD0;
+  --stripe-deep: #07092E;
+  /* Sampled from the recording for this implementation (estimates). */
+  --stripe-ribbon-orange: #F98A02;
+  --stripe-ribbon-amber: #FAAD55;
+  --stripe-ribbon-coral: #F85963;
+  --stripe-ribbon-pink: #F85CB7;
+  --stripe-ribbon-violet: #C748D6;
+  --stripe-ribbon-indigo: #441FE2;
+  --stripe-day-lavender: #F3E7FD;
+  --stripe-day-core: #EA7BAF;
+  --stripe-sunrise-cream: #FCF4E7;
+  --stripe-sunrise-peach: #F5AE65;
+  --stripe-sunrise-rose: #F6839C;
+  --stripe-predawn-mist: #F6F3FD;
+  --stripe-predawn-lilac: #C495FB;
+  --stripe-predawn-blue: #6463F0;
+
+  /* The ribbon: orange through coral and pink to violet and indigo. */
+  --lp-gradient-ribbon: linear-gradient(
+    100deg,
+    var(--stripe-ribbon-orange),
+    var(--stripe-ribbon-amber) 18%,
+    var(--stripe-ribbon-coral) 38%,
+    var(--stripe-ribbon-pink) 58%,
+    var(--stripe-ribbon-violet) 78%,
+    var(--stripe-ribbon-indigo)
+  );
+}
+
+.landing,
+.landing[data-theme="dark"] {
+  color-scheme: dark;
+  --lp-bg: var(--stripe-deep);
+  --lp-bg-alt: #0a0d38;
+  --lp-surface: #10133f;
+  --lp-surface-2: #191d4e;
+  --lp-border: #23275a;
+  --lp-border-strong: #3a3f78;
+  --lp-fg: var(--stripe-canvas);
+  --lp-fg-muted: #c5c8e2;
+  --lp-fg-subtle: #9a9ec6;
+  --lp-accent: var(--stripe-predawn-lilac);
+  --lp-primary: var(--stripe-glow);
+  --lp-primary-hover: var(--stripe-predawn-blue);
+  --lp-on-primary: #ffffff;
+  --lp-focus: var(--stripe-predawn-lilac);
+  --lp-overlay: rgb(1 3 89 / 0.62);
+  --lp-shadow: 0 24px 60px rgb(1 3 30 / 0.55), 0 2px 8px rgb(1 3 30 / 0.35);
+  --lp-glass: rgb(16 19 63 / 0.62);
+  --lp-glass-border: rgb(196 149 251 / 0.18);
+  --lp-glow-strength: 38%;
+}
+
+.landing[data-theme="light"] {
+  color-scheme: light;
+  --lp-bg: var(--stripe-canvas);
+  --lp-bg-alt: var(--stripe-mist);
+  --lp-surface: #ffffff;
+  --lp-surface-2: #eef1f7;
+  --lp-border: #e1e5ee;
+  --lp-border-strong: #c3c8d6;
+  --lp-fg: var(--stripe-deep);
+  --lp-fg-muted: #3f4463;
+  --lp-fg-subtle: #5a5f7c;
+  --lp-accent: var(--stripe-action);
+  --lp-primary: var(--stripe-action);
+  --lp-primary-hover: var(--stripe-night);
+  --lp-on-primary: #ffffff;
+  --lp-focus: var(--stripe-action);
+  --lp-overlay: rgb(7 9 46 / 0.45);
+  --lp-shadow: 0 24px 60px rgb(7 9 46 / 0.12), 0 2px 8px rgb(7 9 46 / 0.06);
+  --lp-glass: rgb(255 255 255 / 0.66);
+  --lp-glass-border: rgb(255 255 255 / 0.8);
+  --lp-glow-strength: 70%;
+}
+
+/*
+ * The Engineering band: a night-blue section in both themes (deep on the light theme, night on the dark
+ * one), with its own dark tokens so everything inside it follows.
+ */
+.landing .lp-band-night {
+  color-scheme: dark;
+  --lp-bg: var(--stripe-deep);
+  --lp-bg-alt: var(--stripe-deep);
+  --lp-surface: #10133f;
+  --lp-surface-2: #191d4e;
+  --lp-border: #23275a;
+  --lp-border-strong: #3a3f78;
+  --lp-fg: var(--stripe-canvas);
+  --lp-fg-muted: #c5c8e2;
+  --lp-fg-subtle: #9a9ec6;
+  --lp-accent: var(--stripe-predawn-lilac);
+  --lp-primary: var(--stripe-glow);
+  --lp-primary-hover: var(--stripe-predawn-blue);
+  --lp-on-primary: #ffffff;
+  --lp-focus: var(--stripe-predawn-lilac);
+  background:
+    radial-gradient(60rem 28rem at 85% -10%, color-mix(in srgb, var(--stripe-glow) 32%, transparent), transparent 70%),
+    radial-gradient(40rem 22rem at 0% 110%, color-mix(in srgb, var(--stripe-ribbon-indigo) 22%, transparent), transparent 70%),
+    var(--stripe-deep);
+}
+
+.landing[data-theme="dark"] .lp-band-night {
+  --lp-bg: var(--stripe-night);
+  --lp-bg-alt: var(--stripe-night);
+  --lp-surface: #0b0f66;
+  --lp-surface-2: #141a78;
+  --lp-border: #232a85;
+  --lp-border-strong: #3a42a0;
+  background:
+    radial-gradient(60rem 28rem at 85% -10%, color-mix(in srgb, var(--stripe-glow) 40%, transparent), transparent 70%),
+    radial-gradient(40rem 22rem at 0% 110%, color-mix(in srgb, var(--stripe-predawn-blue) 26%, transparent), transparent 70%),
+    var(--stripe-night);
+}
+
+/* Set by the inline script in index.html on `/` before the app loads, so the first paint uses the right theme. */
+html[data-landing-theme="dark"] {
+  color-scheme: dark;
+  background-color: #07092e;
+}
+
+html[data-landing-theme="light"] {
+  color-scheme: light;
+  background-color: #fdfdfd;
+}
+
+/* In-page links glide to their section (instantly with reduced motion); sections keep clear of the header. */
+@media (prefers-reduced-motion: no-preference) {
+  html[data-landing-theme] {
+    scroll-behavior: smooth;
+  }
+}
+
+html[data-landing-theme] body {
+  background-color: transparent;
 }
 
 @layer base {
@@ -75,13 +240,9 @@
     outline-color: var(--color-accent-400);
   }
 
-  /* Landing Page focus rings: graphite on warm-neutral surfaces, orange on graphite surfaces (both well above 3:1). */
+  /* Landing Page focus rings follow the theme: white on the dark theme, black on the light theme. */
   .landing :focus-visible {
-    outline-color: var(--color-graphite-900);
-  }
-
-  .landing .landing-dark :focus-visible {
-    outline-color: var(--color-ignition-500);
+    outline-color: var(--lp-focus);
   }
 }
 
@@ -121,4 +282,707 @@
 
 @utility animate-slide-in-left {
   animation: slide-in-left 200ms ease-out;
+}
+
+/*
+ * Landing Page motion. Everything is visible by default: the hero entrance only runs when the page sets
+ * data-intro="play" (first visit in a browser tab session, motion allowed), and scroll reveals only hide
+ * content that JavaScript has marked as pending below the fold. Reduced motion turns both off.
+ */
+@keyframes lp-rise {
+  from { opacity: 0; transform: translate3d(0, 14px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes lp-rise-visual {
+  from { opacity: 0; transform: translate3d(0, 28px, 0) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes lp-dialog-in {
+  from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.landing[data-intro="play"] [data-intro-step] {
+  animation: lp-rise 620ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  animation-delay: calc(var(--step, 0) * 90ms);
+}
+
+.landing[data-intro="play"] [data-intro-step="visual"] {
+  animation-name: lp-rise-visual;
+  animation-duration: 900ms;
+  animation-delay: 380ms;
+}
+
+.landing [data-reveal] {
+  transition:
+    opacity 700ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 700ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  transition-delay: calc(var(--reveal-index, 0) * 70ms);
+}
+
+.landing [data-reveal="pending"] {
+  opacity: 0;
+  transform: translate3d(0, 20px, 0);
+}
+
+/* Each section reveals in its own way, so the page never moves in one repeated pattern. */
+.landing [data-reveal-style="fade"][data-reveal="pending"] {
+  transform: none;
+}
+
+.landing [data-reveal-style="scale"][data-reveal="pending"] {
+  transform: translate3d(0, 12px, 0) scale(0.97);
+}
+
+/* Sideways only where the two halves sit side by side; narrower screens keep the default rise. */
+@media (min-width: 1024px) {
+  .landing [data-reveal-style="left"][data-reveal="pending"] {
+    transform: translate3d(-28px, 0, 0);
+  }
+
+  .landing [data-reveal-style="right"][data-reveal="pending"] {
+    transform: translate3d(28px, 0, 0);
+  }
+}
+
+/* A pending element's offset must never make the page scroll sideways. `clip` keeps the sticky header working. */
+.landing {
+  overflow-x: clip;
+}
+
+.landing [data-reveal-style="scale"],
+.landing [data-reveal-style="left"],
+.landing [data-reveal-style="right"] {
+  transition-duration: 820ms;
+}
+
+.lp-dialog-backdrop {
+  animation: fade-in 200ms ease-out;
+}
+
+.lp-dialog-panel {
+  animation: lp-dialog-in 260ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* Demonstration step progress: fills while a step plays; full once passed; a short mark when paused on a step. */
+.lp-demo-progress {
+  transform: scaleX(0);
+}
+
+.lp-demo-progress[data-state="done"] {
+  transform: none;
+}
+
+.lp-demo-progress[data-state="current"] {
+  transform: scaleX(0.12);
+}
+
+.lp-demo-progress[data-state="playing"] {
+  animation: lp-progress linear forwards;
+}
+
+@keyframes lp-progress {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* The mobile menu drops in when opened; it closes instantly. */
+.lp-menu-panel {
+  animation: lp-menu-in 180ms ease-out;
+}
+
+@keyframes lp-menu-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+/* FAQ answers open with a height transition where the browser supports animating <details>. */
+.landing {
+  interpolate-size: allow-keywords;
+}
+
+.landing details::details-content {
+  height: 0;
+  overflow: clip;
+  transition:
+    height 240ms ease,
+    content-visibility 240ms allow-discrete;
+}
+
+.landing details[open]::details-content {
+  height: auto;
+}
+
+/* Theme switches cross-fade through the View Transitions API where it is available. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing [data-reveal="pending"],
+  .landing [data-reveal-style][data-reveal="pending"] {
+    opacity: 1;
+    transform: none;
+  }
+
+  .landing[data-intro="play"] [data-intro-step],
+  .lp-menu-panel {
+    animation: none;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+}
+
+/* Printing never depends on scroll position: show anything still waiting to be revealed. */
+@media print {
+  .landing [data-reveal="pending"] {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------------------------------------------------------------------------------------------------
+ * Landing Page: colour moments, glass and motion.
+ * Every animation is transform/opacity only, pauses off screen where it repeats, and is switched off
+ * with reduced motion (see the block at the end).
+ * ------------------------------------------------------------------------------------------------ */
+
+/* Header: a hairline of the ribbon under the bar. */
+.lp-header-rule {
+  background: var(--lp-gradient-ribbon);
+  opacity: 0.85;
+}
+
+/* Hero: soft fields of the ribbon colours behind the live product view. */
+.lp-aurora {
+  position: absolute;
+  inset: -12% -8% -6%;
+  pointer-events: none;
+  opacity: var(--lp-glow-strength);
+  background:
+    radial-gradient(38% 42% at 18% 30%, color-mix(in srgb, var(--stripe-ribbon-amber) 70%, transparent), transparent 70%),
+    radial-gradient(34% 40% at 40% 18%, color-mix(in srgb, var(--stripe-ribbon-orange) 55%, transparent), transparent 70%),
+    radial-gradient(40% 46% at 62% 40%, color-mix(in srgb, var(--stripe-ribbon-pink) 60%, transparent), transparent 72%),
+    radial-gradient(36% 44% at 80% 26%, color-mix(in srgb, var(--stripe-ribbon-violet) 55%, transparent), transparent 72%),
+    radial-gradient(44% 50% at 88% 70%, color-mix(in srgb, var(--stripe-ribbon-indigo) 50%, transparent), transparent 74%),
+    radial-gradient(40% 40% at 30% 78%, color-mix(in srgb, var(--stripe-ribbon-coral) 45%, transparent), transparent 72%);
+  /* Fade the glow out towards its edges, so it never shows the box it is drawn in. */
+  mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 55%, transparent 100%);
+  animation: lp-drift 26s ease-in-out infinite alternate;
+  animation-play-state: paused;
+}
+
+[data-active="true"] > .lp-aurora,
+[data-active="true"] .lp-aurora {
+  animation-play-state: running;
+}
+
+@keyframes lp-drift {
+  from {
+    transform: translate3d(-1.5%, 0, 0) rotate(-1deg) scale(1);
+  }
+  to {
+    transform: translate3d(1.5%, -2%, 0) rotate(1deg) scale(1.04);
+  }
+}
+
+/* Journey: the plan stage's colour; indigo is too dim on the dark page, so it lifts to lilac there. */
+.landing {
+  --lp-stage-plan: var(--stripe-ribbon-indigo);
+}
+
+.landing[data-theme="dark"] {
+  --lp-stage-plan: var(--stripe-predawn-lilac);
+}
+
+/* Journey: the daybreak wash (lavender to rose) behind the glass panels. */
+.lp-daybreak {
+  background:
+    radial-gradient(48rem 26rem at 15% 20%, color-mix(in srgb, var(--stripe-day-lavender) var(--lp-glow-strength), transparent), transparent 70%),
+    radial-gradient(40rem 24rem at 85% 80%, color-mix(in srgb, var(--stripe-day-core) calc(var(--lp-glow-strength) / 2), transparent), transparent 70%),
+    radial-gradient(30rem 20rem at 55% 40%, color-mix(in srgb, var(--stripe-predawn-lilac) calc(var(--lp-glow-strength) / 3), transparent), transparent 70%),
+    var(--lp-bg-alt);
+}
+
+/* Frosted panels, used only where they sit on a coloured wash (the journey section and the hero view). */
+.lp-glass {
+  background: var(--lp-glass);
+  border: 1px solid var(--lp-glass-border);
+  -webkit-backdrop-filter: blur(16px) saturate(1.3);
+  backdrop-filter: blur(16px) saturate(1.3);
+}
+
+/* Product tour: the stage rests on a pre-dawn floor (mist, lilac, blue). */
+.lp-stage-floor {
+  background: linear-gradient(160deg, var(--stripe-predawn-mist), var(--stripe-predawn-lilac) 55%, var(--stripe-predawn-blue));
+}
+
+.landing[data-theme="dark"] .lp-stage-floor {
+  background: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--stripe-predawn-blue) 30%, var(--stripe-deep)),
+    color-mix(in srgb, var(--stripe-glow) 40%, var(--stripe-deep)) 55%,
+    color-mix(in srgb, var(--stripe-predawn-lilac) 34%, var(--stripe-deep))
+  );
+}
+
+.lp-stage-veil {
+  opacity: 0;
+  transition: opacity 240ms ease;
+}
+
+.lp-stage-veil[data-state="on"] {
+  opacity: 0.9;
+}
+
+/* Captions change with a short rise, so a new step reads as a continuation rather than a swap. */
+.lp-caption {
+  animation: lp-caption-in 420ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes lp-caption-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+}
+
+.lp-pulse {
+  animation: lp-pulse 1.8s ease-in-out infinite;
+}
+
+@keyframes lp-pulse {
+  50% {
+    opacity: 0.45;
+    transform: scale(0.8);
+  }
+}
+
+/* The bridge out of the tour: a coral-to-violet thread joins it to the tour above. */
+.lp-thread {
+  background: linear-gradient(to bottom, transparent, var(--stripe-ribbon-coral) 30%, var(--stripe-ribbon-violet));
+}
+
+.lp-bridge-edge {
+  background: linear-gradient(120deg, var(--stripe-ribbon-coral), var(--stripe-ribbon-pink) 45%, var(--stripe-ribbon-violet));
+}
+
+/* Feature icons sit on day-lavender chips. */
+.lp-chip {
+  background: var(--stripe-day-lavender);
+  color: var(--stripe-action);
+}
+
+.landing[data-theme="dark"] .lp-chip {
+  background: color-mix(in srgb, var(--stripe-predawn-lilac) 16%, transparent);
+  color: var(--stripe-predawn-lilac);
+}
+
+/* Closing call to action: a sunrise (cream, peach, rose) beside the text panel. */
+.lp-sunrise {
+  background:
+    radial-gradient(70% 90% at 100% 100%, var(--stripe-sunrise-rose), transparent 70%),
+    radial-gradient(60% 80% at 80% 10%, var(--stripe-sunrise-peach), transparent 72%),
+    var(--stripe-sunrise-cream);
+}
+
+.landing[data-theme="dark"] .lp-sunrise {
+  background:
+    radial-gradient(70% 90% at 100% 100%, color-mix(in srgb, var(--stripe-sunrise-rose) 55%, transparent), transparent 70%),
+    radial-gradient(60% 80% at 80% 10%, color-mix(in srgb, var(--stripe-sunrise-peach) 45%, transparent), transparent 72%),
+    color-mix(in srgb, var(--stripe-sunrise-cream) 10%, var(--lp-surface));
+}
+
+/* A card's corner indicator fills with the accent while the card is hovered or focused. */
+.lp-corner {
+  transition:
+    background-color 200ms ease,
+    color 200ms ease,
+    border-color 200ms ease,
+    transform 200ms ease;
+}
+
+.group:hover .lp-corner,
+.group:has(:focus-visible) .lp-corner {
+  background-color: var(--lp-primary);
+  border-color: var(--lp-primary);
+  color: var(--lp-on-primary);
+  transform: translate3d(2px, -2px, 0);
+}
+
+/* Navigation: the current section's link carries a short accent bar. */
+.lp-nav-link {
+  position: relative;
+}
+
+.lp-nav-link::after {
+  content: "";
+  position: absolute;
+  left: 0.75rem;
+  right: 0.75rem;
+  bottom: 0.2rem;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--lp-accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 260ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.lp-nav-link[aria-current="location"]::after {
+  transform: none;
+}
+
+/* Hero product view and journey panels: state changes glide rather than jump. */
+.lp-bar {
+  transition: width 900ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.lp-ring {
+  transition: stroke-dashoffset 900ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.lp-flash {
+  transition:
+    box-shadow 300ms ease,
+    background-color 300ms ease;
+}
+
+.lp-flash[data-flash="true"] {
+  box-shadow: 0 0 0 2px var(--stripe-action), 0 0 0 6px color-mix(in srgb, var(--stripe-action) 18%, transparent);
+}
+
+.lp-toast {
+  transition:
+    opacity 320ms ease,
+    transform 420ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.lp-toast[data-shown="false"] {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0) scale(0.98);
+}
+
+.lp-scene {
+  transition: opacity 360ms ease;
+}
+
+.lp-scene[data-fading="true"] {
+  opacity: 0.35;
+}
+
+/* The journey's connecting line fills as each stage is reached. */
+.lp-connector-fill {
+  background: linear-gradient(90deg, var(--stripe-ribbon-orange), var(--stripe-ribbon-pink) 50%, var(--stripe-ribbon-indigo));
+  transform: scaleX(var(--fill, 0));
+  transform-origin: left;
+  transition: transform 900ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.lp-connector-fill-y {
+  background: linear-gradient(180deg, var(--stripe-ribbon-orange), var(--stripe-ribbon-pink) 50%, var(--stripe-ribbon-indigo));
+  transform: scaleY(var(--fill, 0));
+  transform-origin: top;
+  transition: transform 900ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.lp-lift {
+  transition:
+    transform 260ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 260ms ease,
+    border-color 260ms ease;
+}
+
+.lp-lift:hover,
+.lp-lift:focus-within {
+  transform: translate3d(0, -4px, 0);
+  box-shadow: var(--lp-shadow);
+}
+
+.lp-caret {
+  animation: lp-caret 1s steps(1) infinite;
+}
+
+@keyframes lp-caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-aurora,
+  .lp-caption,
+  .lp-pulse,
+  .lp-caret {
+    animation: none;
+  }
+
+  .lp-bar,
+  .lp-ring,
+  .lp-toast,
+  .lp-scene,
+  .lp-stage-veil,
+  .lp-connector-fill,
+  .lp-connector-fill-y,
+  .lp-lift,
+  .lp-corner,
+  .lp-nav-link::after {
+    transition: none;
+  }
+
+  .lp-lift:hover,
+  .lp-lift:focus-within,
+  .group:hover .lp-corner,
+  .group:has(:focus-visible) .lp-corner {
+    transform: none;
+  }
+}
+
+/* ------------------------------------------------------------------------------------------------
+ * Features: the asymmetrical grid. Card floors carry the colour; the cards themselves stay neutral, and
+ * some floors stay plain so the grid never turns into a wall of gradients.
+ * ---------------------------------------------------------------------------------------------- */
+.lp-bento {
+  transition:
+    transform 300ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    box-shadow 300ms ease,
+    border-color 300ms ease;
+}
+
+.lp-bento:hover,
+.lp-bento:has(:focus-visible) {
+  transform: translate3d(0, -3px, 0);
+  border-color: var(--lp-border-strong);
+  box-shadow: 0 24px 48px -28px rgb(7 9 46 / 0.35);
+}
+
+.lp-bento-panel {
+  transition: transform 450ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.lp-bento:hover .lp-bento-panel {
+  transform: translate3d(0, -6px, 0);
+}
+
+.lp-bento-floor {
+  min-height: 12rem;
+}
+
+.lp-bento-warm {
+  background:
+    radial-gradient(70% 90% at 100% 0%, color-mix(in srgb, var(--stripe-ribbon-orange) calc(var(--lp-glow-strength) * 1), transparent), transparent 70%),
+    radial-gradient(60% 80% at 0% 100%, color-mix(in srgb, var(--stripe-ribbon-violet) calc(var(--lp-glow-strength) * 0.9), transparent), transparent 70%),
+    linear-gradient(160deg, transparent 20%, color-mix(in srgb, var(--stripe-ribbon-pink) calc(var(--lp-glow-strength) * 0.5), transparent));
+}
+
+.lp-bento-violet {
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    color-mix(in srgb, var(--stripe-day-lavender) var(--lp-glow-strength), transparent) 35%,
+    color-mix(in srgb, var(--stripe-predawn-lilac) calc(var(--lp-glow-strength) * 0.9), transparent) 75%,
+    color-mix(in srgb, var(--stripe-predawn-blue) calc(var(--lp-glow-strength) * 0.8), transparent)
+  );
+}
+
+.lp-bento-grid {
+  background-image:
+    linear-gradient(to right, var(--lp-border) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--lp-border) 1px, transparent 1px);
+  background-size: 2rem 2rem;
+  mask-image: linear-gradient(to bottom, transparent, #000 30%);
+}
+
+.lp-bento-amber {
+  background: linear-gradient(
+    180deg,
+    transparent 10%,
+    color-mix(in srgb, var(--stripe-ribbon-amber) calc(var(--lp-glow-strength) * 0.8), transparent) 55%,
+    color-mix(in srgb, var(--stripe-sunrise-rose) calc(var(--lp-glow-strength) * 0.9), transparent)
+  );
+}
+
+.lp-bento-plain {
+  background: radial-gradient(60% 60% at 50% 100%, color-mix(in srgb, var(--stripe-predawn-mist) var(--lp-glow-strength), transparent), transparent);
+}
+
+.lp-bento-hatch {
+  background:
+    repeating-linear-gradient(-55deg, color-mix(in srgb, var(--stripe-glow) 18%, transparent) 0 1px, transparent 1px 9px),
+    linear-gradient(90deg, transparent, color-mix(in srgb, var(--stripe-glow) calc(var(--lp-glow-strength) * 0.7), transparent));
+}
+
+.lp-grow {
+  transition:
+    height 900ms cubic-bezier(0.2, 0.7, 0.2, 1),
+    background-color 200ms ease;
+}
+
+/* ------------------------------------------------------------------------------------------------
+ * Development showcase: a colourful environment around the interface, and glass cards over it.
+ * ---------------------------------------------------------------------------------------------- */
+.lp-showcase-env {
+  background:
+    repeating-linear-gradient(115deg, rgb(255 255 255 / 0.07) 0 2px, transparent 2px 14px),
+    radial-gradient(70% 90% at 0% 100%, var(--stripe-predawn-lilac), transparent 70%),
+    radial-gradient(60% 80% at 15% 10%, var(--stripe-ribbon-pink), transparent 70%),
+    radial-gradient(80% 90% at 100% 0%, var(--stripe-ribbon-amber), transparent 70%),
+    linear-gradient(120deg, var(--stripe-ribbon-violet), var(--stripe-ribbon-orange));
+}
+
+.landing[data-theme="dark"] .lp-showcase-env {
+  background:
+    repeating-linear-gradient(115deg, rgb(255 255 255 / 0.04) 0 2px, transparent 2px 14px),
+    radial-gradient(70% 90% at 0% 100%, color-mix(in srgb, var(--stripe-ribbon-indigo) 80%, transparent), transparent 70%),
+    radial-gradient(60% 80% at 15% 10%, color-mix(in srgb, var(--stripe-ribbon-pink) 55%, transparent), transparent 70%),
+    radial-gradient(80% 90% at 100% 0%, color-mix(in srgb, var(--stripe-ribbon-orange) 45%, transparent), transparent 70%),
+    linear-gradient(120deg, var(--stripe-night), var(--stripe-deep));
+}
+
+.lp-float-card {
+  background: color-mix(in srgb, var(--lp-surface) 84%, transparent);
+  border: 1px solid color-mix(in srgb, var(--lp-border-strong) 70%, transparent);
+  box-shadow: 0 18px 40px -20px rgb(7 9 46 / 0.4);
+  -webkit-backdrop-filter: blur(12px) saturate(1.2);
+  backdrop-filter: blur(12px) saturate(1.2);
+  transition:
+    border-color 250ms ease,
+    box-shadow 250ms ease,
+    transform 250ms ease;
+}
+
+.lp-float-card[aria-pressed="true"] {
+  border-color: var(--lp-accent);
+  box-shadow:
+    0 0 0 1px var(--lp-accent),
+    0 22px 44px -20px rgb(7 9 46 / 0.5);
+}
+
+.lp-float-dot {
+  background: var(--lp-border-strong);
+  transition: background-color 250ms ease;
+}
+
+.lp-float-card[aria-pressed="true"] .lp-float-dot {
+  background: var(--stripe-ribbon-coral);
+}
+
+/* Each card drifts on its own slow cycle, only while the showcase is on screen and only from xl, where the
+ * cards float. The drift is a few pixels: enough to feel alive, never enough to hurt reading. */
+@media (min-width: 1280px) and (prefers-reduced-motion: no-preference) {
+  [data-active="true"] .lp-float-card {
+    animation: lp-float 7s ease-in-out infinite alternate;
+    animation-delay: var(--float-delay, 0s);
+  }
+
+  [data-active="true"] .lp-float-card:hover,
+  [data-active="true"] .lp-float-card:focus-visible {
+    animation-play-state: paused;
+  }
+}
+
+@keyframes lp-float {
+  from {
+    transform: translate3d(0, -4px, 0);
+  }
+  to {
+    transform: translate3d(0, 4px, 0);
+  }
+}
+
+/* ------------------------------------------------------------------------------------------------
+ * Globe
+ * ---------------------------------------------------------------------------------------------- */
+.lp-globe-stage {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--stripe-predawn-mist) var(--lp-glow-strength), transparent), transparent);
+}
+
+.lp-globe-placeholder {
+  background: radial-gradient(circle at 35% 30%, var(--lp-surface), color-mix(in srgb, var(--stripe-day-lavender) 70%, var(--lp-surface-2)));
+  box-shadow: inset 0 0 0 1px var(--lp-border);
+}
+
+.lp-globe-tip {
+  transition: opacity 150ms ease;
+}
+
+.lp-globe-tip[data-shown="false"],
+.lp-globe-tip[data-occluded="true"] {
+  opacity: 0;
+}
+
+/* Beside its anchor rather than on top of it: up and to the right, or to the left near the right edge,
+ * and below near the top. */
+.lp-globe-tip-body {
+  transform: translate(12px, calc(-100% - 10px));
+}
+
+.lp-globe-tip[data-side="left"] .lp-globe-tip-body {
+  transform: translate(calc(-100% - 12px), calc(-100% - 10px));
+}
+
+.lp-globe-tip[data-below="true"] .lp-globe-tip-body {
+  transform: translate(12px, 12px);
+}
+
+.lp-globe-tip[data-side="left"][data-below="true"] .lp-globe-tip-body {
+  transform: translate(calc(-100% - 12px), 12px);
+}
+
+.lp-globe-tip[data-selected="true"] .lp-globe-tip-body {
+  border-color: var(--lp-accent);
+}
+
+/* ------------------------------------------------------------------------------------------------
+ * Sunburst: gold at the top fading to pink and violet at the origin, with soft edges on every side.
+ * ---------------------------------------------------------------------------------------------- */
+/* Light: its own treatment, not the dark one lightened. Warm gold and orange high in the field, coral and
+ * pink through the middle, violet and lilac at the source. The layers stay softer than the rays drawn
+ * over them, so the rays and particles keep their contrast; the edges fade into the page. */
+.lp-sunburst {
+  background:
+    radial-gradient(30% 42% at 50% 100%, color-mix(in srgb, var(--stripe-predawn-lilac) 75%, transparent), transparent 75%),
+    radial-gradient(48% 60% at 50% 100%, color-mix(in srgb, var(--stripe-ribbon-violet) 30%, transparent), transparent 78%),
+    radial-gradient(66% 78% at 50% 100%, color-mix(in srgb, var(--stripe-sunrise-rose) 55%, transparent), transparent 80%),
+    radial-gradient(85% 95% at 50% 95%, color-mix(in srgb, var(--stripe-ribbon-coral) 22%, transparent), transparent 82%),
+    radial-gradient(110% 100% at 50% 75%, color-mix(in srgb, var(--stripe-sunrise-peach) 60%, transparent), transparent 85%),
+    radial-gradient(70% 55% at 22% 30%, color-mix(in srgb, var(--stripe-ribbon-amber) 30%, transparent), transparent 80%),
+    radial-gradient(70% 55% at 78% 30%, color-mix(in srgb, var(--stripe-ribbon-orange) 16%, transparent), transparent 80%),
+    linear-gradient(to bottom, var(--lp-bg-alt), var(--stripe-sunrise-cream));
+}
+
+.landing[data-theme="dark"] .lp-sunburst {
+  background:
+    radial-gradient(45% 55% at 50% 100%, color-mix(in srgb, var(--stripe-ribbon-violet) 55%, transparent), transparent 75%),
+    radial-gradient(70% 70% at 50% 85%, color-mix(in srgb, var(--stripe-ribbon-pink) 30%, transparent), transparent 75%),
+    radial-gradient(90% 80% at 50% 45%, color-mix(in srgb, var(--stripe-ribbon-orange) 22%, transparent), transparent 80%),
+    linear-gradient(to bottom, var(--lp-bg-alt), var(--stripe-deep));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp-bento,
+  .lp-bento-panel,
+  .lp-grow,
+  .lp-float-card,
+  .lp-globe-tip {
+    transition: none;
+  }
+
+  .lp-bento:hover,
+  .lp-bento:has(:focus-visible),
+  .lp-bento:hover .lp-bento-panel {
+    transform: none;
+  }
 }

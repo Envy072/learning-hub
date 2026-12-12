@@ -7,6 +7,28 @@
     <meta name="description" content="Learning Hub — an employee learning and development portfolio prototype." />
     <meta name="theme-color" content="#14213d" />
     <title>Learning Hub</title>
+    <script>
+      // Landing Page only: apply the saved or system theme before first paint, and preload its display font.
+      // Mirrors src/components/landing/theme.ts. The application routes are never affected.
+      (function () {
+        if (location.pathname !== '/') return;
+        var theme;
+        try {
+          theme = localStorage.getItem('learning-hub:landing-theme');
+        } catch (e) {}
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+        document.documentElement.setAttribute('data-landing-theme', theme);
+        var link = document.createElement('link');
+        link.rel = 'preload';
+        link.as = 'font';
+        link.type = 'font/woff2';
+        link.href = '/fonts/instrument-sans-latin-wght.woff2';
+        link.crossOrigin = 'anonymous';
+        document.head.appendChild(link);
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

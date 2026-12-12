@@ -140,6 +140,8 @@ export interface AppStateContextValue {
   addFeedback: (entry: Omit<FeedbackEntry, 'id' | 'createdAt'>) => FeedbackEntry;
   addAccessRequest: (request: Pick<AccessRequest, 'resource' | 'role' | 'justification'>) => AccessRequest;
   resetDemo: () => void;
+  /** `memory` when nothing may be written to browser storage (the Landing Page preview). */
+  persistence: 'local' | 'memory';
 }
 
 export const AppStateContext = createContext<AppStateContextValue | null>(null);

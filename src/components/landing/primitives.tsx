@@ -1,21 +1,21 @@
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { Link, type LinkProps } from 'react-router-dom';
 import { GraduationCap } from 'lucide-react';
 import { cn } from '../../lib/cn';
 
 /*
- * Landing Page primitives in the Graphite identity. Kept separate from the app's navy/amber
- * components so the internal application is unaffected.
+ * Landing Page primitives. Colours come from the Landing theme tokens
+ * (`lp-*`), so every primitive follows the light and dark themes. Kept separate from the app's
+ * navy/amber components so the internal application is unaffected.
  */
 
-type CtaVariant = 'primary' | 'secondary-dark' | 'secondary-light';
+type CtaVariant = 'primary' | 'secondary';
 type CtaSize = 'md' | 'lg';
 
 const CTA_VARIANTS: Record<CtaVariant, string> = {
-  // Graphite text on orange: 6.2:1. White on orange would fail AA (3.1:1).
-  primary: 'bg-ignition-500 text-graphite-950 hover:bg-ignition-400 active:bg-ignition-600',
-  'secondary-dark': 'border border-graphite-600 text-sand-100 hover:border-graphite-400 hover:bg-graphite-800',
-  'secondary-light': 'border border-graphite-900/20 text-graphite-900 hover:border-graphite-900/40 hover:bg-sand-100',
+  // Action colour on both themes (contrast checked in the theme test).
+  primary: 'bg-lp-primary text-lp-on-primary hover:bg-lp-primary-hover',
+  secondary: 'border border-lp-border-strong text-lp-fg hover:border-lp-fg-subtle hover:bg-lp-surface',
 };
 
 const CTA_SIZES: Record<CtaSize, string> = {
@@ -25,10 +25,29 @@ const CTA_SIZES: Record<CtaSize, string> = {
 
 function ctaClasses(variant: CtaVariant = 'primary', size: CtaSize = 'lg', className?: string): string {
   return cn(
-    'inline-flex shrink-0 items-center justify-center rounded-lg font-semibold whitespace-nowrap transition-colors',
+    'group/cta inline-flex shrink-0 items-center justify-center rounded-lg font-semibold whitespace-nowrap',
+    'transition-[background-color,border-color,color,transform,box-shadow] duration-150 hover:-translate-y-px hover:shadow-[0_8px_20px_-10px_var(--lp-primary)] active:translate-y-px motion-reduce:hover:translate-y-0 motion-reduce:active:translate-y-0',
     CTA_VARIANTS[variant],
     CTA_SIZES[size],
     className,
+  );
+}
+
+/** An arrow that nudges forward on hover (not with reduced motion). */
+export function CtaArrow({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.75"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      className={cn('h-5 w-5 transition-transform duration-200 group-hover/cta:translate-x-0.5 motion-reduce:transition-none', className)}
+    >
+      <path d="M4 10h11M11 5.5 15.5 10 11 14.5" />
+    </svg>
   );
 }
 
@@ -49,49 +68,84 @@ export function CtaAnchor({
   size,
   className,
   ...rest
-}: { variant?: CtaVariant; size?: CtaSize; className?: string; href: string; children: ReactNode }) {
+}: { variant?: CtaVariant; size?: CtaSize; className?: string; href: string; children: ReactNode; onClick?: () => void }) {
   return <a className={ctaClasses(variant, size, className)} {...rest} />;
 }
 
-/** Brand mark and wordmark. */
-export function Wordmark({ tone = 'dark' }: { tone?: 'dark' | 'light' }) {
+/** Brand mark and wordmark, in the theme's foreground colour with the accent on the mark. */
+export function Wordmark() {
   return (
-    <span className="inline-flex items-center gap-2.5">
-      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-ignition-500 text-graphite-950" aria-hidden="true">
-        <GraduationCap className="h-[1.125rem] w-[1.125rem]" />
+    <span className="inline-flex items-center gap-2.5 text-lp-fg">
+      <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-lp-border-strong text-lp-accent" aria-hidden="true">
+        <GraduationCap className="h-[1.125rem] w-[1.125rem]" strokeWidth={1.75} />
       </span>
-      <span className={cn('text-[0.9375rem] font-semibold tracking-tight whitespace-nowrap', tone === 'dark' ? 'text-sand-50' : 'text-graphite-900')}>
-        Learning Hub
-      </span>
+      <span className="font-display text-base font-semibold tracking-tight whitespace-nowrap">Learning Hub</span>
     </span>
   );
 }
 
 /** Content width and side padding shared by every section. */
 export function Container({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cn('mx-auto w-full max-w-6xl px-5 sm:px-8', className)}>{children}</div>;
+  return <div className={cn('mx-auto w-full max-w-[88rem] px-5 sm:px-8 lg:px-12', className)}>{children}</div>;
 }
 
 interface SectionHeadingProps {
   id: string;
   eyebrow: string;
   title: ReactNode;
+  /** A muted second sentence, set at the same size as the title (a two-tone heading). */
+  continuation?: ReactNode;
   description?: ReactNode;
-  tone?: 'light' | 'dark';
-  align?: 'left' | 'center';
 }
 
-/** Eyebrow, h2 and supporting text. Orange eyebrows only appear on graphite, where they meet AA contrast. */
-export function SectionHeading({ id, eyebrow, title, description, tone = 'light', align = 'left' }: SectionHeadingProps) {
-  const dark = tone === 'dark';
+function HeadingText({ id, title, continuation, className }: { id: string; title: ReactNode; continuation?: ReactNode; className?: string }) {
   return (
-    <div className={cn('max-w-2xl', align === 'center' && 'mx-auto text-center')}>
-      <p className={cn('text-sm font-semibold', dark ? 'text-ignition-500' : 'text-ignition-700')}>{eyebrow}</p>
-      <h2 id={id} className={cn('mt-3 text-3xl font-semibold tracking-tight text-balance sm:text-4xl', dark ? 'text-sand-50' : 'text-graphite-900')}>
-        {title}
-      </h2>
+    <h2
+      id={id}
+      className={cn('mt-3 font-display text-3xl font-semibold tracking-[-0.02em] text-balance text-lp-fg sm:text-4xl lg:text-[2.5rem] lg:leading-[1.12]', className)}
+    >
+      {title}
+      {continuation && (
+        <>
+          {' '}
+          <span className="text-lp-fg-muted">{continuation}</span>
+        </>
+      )}
+    </h2>
+  );
+}
+
+/** Eyebrow, h2 and supporting text, revealed together as one group on scroll. */
+export function SectionHeading({ id, eyebrow, title, continuation, description }: SectionHeadingProps) {
+  return (
+    <div className="max-w-2xl" data-reveal="">
+      <p className="text-sm font-semibold text-lp-accent">{eyebrow}</p>
+      <HeadingText id={id} title={title} continuation={continuation} />
+      {description && <p className="mt-4 text-base leading-relaxed text-pretty text-lp-fg-muted sm:text-lg">{description}</p>}
+    </div>
+  );
+}
+
+/**
+ * A split section header: the two-tone heading on the left and the supporting text on the right from
+ * `lg`, stacked below. The two halves reveal from opposite sides.
+ */
+export function SplitHeading({ id, eyebrow, title, continuation, description }: SectionHeadingProps) {
+  return (
+    <div className="grid gap-5 lg:grid-cols-12 lg:items-end lg:gap-12">
+      <div className="lg:col-span-7" data-reveal="" data-reveal-style="left">
+        <p className="text-sm font-semibold text-lp-accent">{eyebrow}</p>
+        <HeadingText id={id} title={title} continuation={continuation} />
+      </div>
       {description && (
-        <p className={cn('mt-4 text-base leading-relaxed text-pretty sm:text-lg', dark ? 'text-graphite-300' : 'text-graphite-600')}>{description}</p>
+        <p
+          data-reveal=""
+          data-reveal-style="right"
+          style={{ '--reveal-index': 1 } as CSSProperties}
+          className="max-w-xl text-base leading-relaxed text-pretty text-lp-fg-muted sm:text-lg lg:col-span-5 lg:pb-1"
+        >
+          {description}
+        </p>
       )}
     </div>
   );
@@ -102,7 +156,6 @@ interface ScreenshotProps {
   alt: string;
   width: number;
   height: number;
-  tone?: 'light' | 'dark';
   priority?: boolean;
   /** Optional phone-sized capture, served below the `sm` breakpoint instead of the desktop image. */
   mobile?: { src: string; width: number; height: number };
@@ -110,15 +163,9 @@ interface ScreenshotProps {
 }
 
 /** A real application screenshot in a quiet frame. Fixed dimensions prevent layout shift while it loads. */
-export function Screenshot({ src, alt, width, height, tone = 'light', priority = false, mobile, className }: ScreenshotProps) {
+export function Screenshot({ src, alt, width, height, priority = false, mobile, className }: ScreenshotProps) {
   return (
-    <div
-      className={cn(
-        'overflow-hidden rounded-xl p-1.5 ring-1',
-        tone === 'dark' ? 'bg-graphite-800 ring-graphite-700' : 'bg-sand-50 shadow-[0_1px_2px_rgb(23_24_27/0.06),0_12px_32px_-12px_rgb(23_24_27/0.18)] ring-sand-300',
-        className,
-      )}
-    >
+    <div className={cn('overflow-hidden rounded-xl border border-lp-border bg-lp-surface p-1.5 shadow-[var(--lp-shadow)]', className)}>
       {/* With a mobile capture, <picture> lets each device download only the image it shows. */}
       <picture>
         {mobile && <source media="(max-width: 639px)" srcSet={mobile.src} width={mobile.width} height={mobile.height} />}

@@ -11,7 +11,7 @@
 - **What was built.** An eleven-route React and TypeScript application: a public Landing Page, and an employee's learning journey covering catalogue, enrolment, module progress, a learning path, a training calendar, notifications, a profile and a restricted-access flow.
 - **Product approach.** Every main screen leads with one next step, deadlines appear wherever decisions are made, recommendations explain themselves, and a restricted page offers a way forward instead of an error.
 - **Hardest problems.** Lost updates in URL state, several tabs overwriting each other's saved data, and keyboard focus lost when controls disappear. Each was traced to a root cause and fixed with a regression test.
-- **Quality evidence.** 160 automated tests, four review-and-fix cycles ranked by severity, and browser checks at seven screen widths.
+- **Quality evidence.** 228 automated tests, four review-and-fix cycles ranked by severity, and browser checks at seven screen widths for the application and eight for the Landing Page.
 - **Main limits.** No backend, data held in one browser, and concurrent edits in two tabs detected but not merged.
 
 ## My Role
@@ -62,7 +62,7 @@ Learning Hub is a single-page application that simulates an employee learning an
 | --- | --- |
 | **Type** | Independent frontend portfolio prototype |
 | **Stack** | React 19, TypeScript 6 (strict), Vite 8, Tailwind CSS v4, React Router 7, Recharts 3, Lucide React |
-| **Testing** | Vitest 5, React Testing Library, user-event, jsdom (160 tests) |
+| **Testing** | Vitest 5, React Testing Library, user-event, jsdom (228 tests) |
 | **Data** | Fictional seed data, persisted in LocalStorage with validation |
 | **Size** | 7,841 lines of application code and 1,691 lines of test code at `ae0f2bd`. These are physical lines (`wc -l`, including blanks and comments) in the `.ts` and `.tsx` files under `src/` outside `src/test/`, and all files in `src/test/` (1,602 of them in the `*.test.*` files). |
 | **Timeline** | Eight commits from 27 November to 11 December 2026 (author dates, from the initial commit `84d22a5` to `8d33350`), followed on 11 December by a dashboard redesign (`e08da6c`) and updated dashboard screenshots (`527a6b2`), and on 12 December by the public Landing Page (`ae0f2bd`). Commits that only add or edit this document are not counted. |
@@ -137,25 +137,54 @@ No personas were researched and no users were interviewed.
 The Landing Page at `/` is the public, portfolio-facing introduction: it explains what the prototype is and links into the working demo. It renders outside the application shell, so it has no sidebar, demo user or data controls. The Dashboard moved from `/` to `/dashboard`, and every "Open the demo" link, the Dashboard navigation item and the "Return to dashboard" and "Go to dashboard" links point there.
 
 - **Sections, in order:**
-  - a hero with the main call to action, a dashboard screenshot and a short list of figures about the demo;
-  - *The problem*, the four questions from [The Problem and Product Context](#2-the-problem-and-product-context);
-  - *The product*, the four journeys below, each with a screenshot, followed by six further features;
-  - *How it's built*, the engineering approach and stack;
-  - *Scope*, which lists what the prototype is and what it isn't;
-  - a closing call to action and a footer.
-  - From 768 px up, a sticky header also links to the Product, How it's built and Scope sections.
-- **Graphite visual identity.** The page has its own palette, used nowhere else: Graphite `#17181B`, Warm Neutral `#ECE8E1` and Ignition Orange `#FF5A1F`.
-  - Dark graphite and light warm-neutral sections alternate. Orange is reserved for calls to action, section labels and small icons.
-  - Orange text appears only on graphite (5.7:1). Warm-neutral surfaces use a darker orange (4.7:1).
-  - Orange buttons carry graphite text (6.2:1), because white text would fail (3.1:1).
-  - The application itself keeps its navy and amber tokens.
+  - a hero: a short two-tone headline on the left, the description and calls to action on the right, then a live view of the dashboard built from the demo data, in which the next module of the course in progress is completed and overall progress moves (three loops at most, only while on screen and not hovered, and static with reduced motion);
+  - *The problem*, the four questions from [The Problem and Product Context](#2-the-problem-and-product-context) in an asymmetric grid, each opening a dialog with more detail, a real screenshot and a link into the demo;
+  - *The learning journey*: finding a course, progressing module by module and planning the path, as three connected stages on frosted panels. Each plays a short glimpse of the interface as it comes into view, computed with the application's own functions (the catalogue filter, module progress and the learning-path rules), and the line joining them fills as each stage is reached. Each stage carries one figure from the demo data, labelled as such;
+  - *Product tour*: one automatic walkthrough of the application in seven chapters (described below);
+  - *Features*: the access-request journey, joined to the tour by a coloured thread, then six further features;
+  - *Engineering*, on a night-blue band in both themes: the project's quality figures (tests, screen widths, focus-loss cases, two-tab scenarios), then the argument and stack on the left and four rows on persistence, multi-tab saving, URL state and keyboard support (each opening a dialog) on the right;
+  - *About*, which lists what the prototype is and what it isn't, followed by answers to six common questions;
+  - a closing call to action with two specific places to start, and a footer.
+- **Figures.** The hero no longer carries figures. Each figure now sits where it explains something: the demo-data counts beside the journey stage they describe, and the project's quality figures in Engineering.
+- **Navigation.** From 1024 px up, a sticky header shows the wordmark, six section links (Overview, Journey, Product tour, Features, Engineering, About), a theme switch and "Open the demo"; the link for the section being read is marked (`aria-current="location"`, found with an `IntersectionObserver`). Below 1024 px, a menu button opens a panel with the same links and the theme switch; below 640 px it also holds "Open the demo". The panel closes on Escape (returning focus to the button), on a click outside and after a link is chosen. Links scroll smoothly unless reduced motion is preferred. The old `#scope` link still resolves, to the About section.
+- **Layout.** Content sits in a wide container (88rem, about 1400 px). Running text keeps a readable measure, while the demonstrations, screenshots and grids use the full width. Sections deliberately use different compositions rather than repeating one card grid.
+- **Product tour.** The tour shows seven areas of the real application inside the Landing Page, in an `<iframe>` loading a separate entry point (`preview.html`). The frame loads as the section approaches (it is not part of the page's initial load); before that, a real screenshot holds its place at the same height.
+  - *Steps.* Each chapter is a short list of steps in `src/preview/demos.ts`. A step names where it happens (a route with URL parameters, or a calendar date resolved from the demo data), any course progress it needs (applied with the real reducer actions), an optional real link or button to press, and the part of the interface to point at. Because every step describes a complete state, jumping to a chapter gives the same result as playing up to it.
+    - *Dashboard:* overall progress, the enrolled, in-progress and completed figures, the recommended next step, courses in progress, then a course link followed into its details page.
+    - *My Learning:* every enrolled course, the in-progress tab, and what to continue.
+    - *Course Catalogue:* the full catalogue, a search, a category filter, a difficulty filter, a course opened from the results, and the filtered results again (kept in the URL).
+    - *Course details:* overview, course information, the progress card, the module list, then the real "Complete next module" button pressed, moving the course from 40% to 60%.
+    - *Learning Path:* path progress, a completed milestone, the current milestone, a locked upcoming milestone and the next recommended action.
+    - *Training Calendar:* the current month, the next month, a selected day with its sessions, and a session's details dialog.
+    - *Development:* learning statistics, skills, development goals and completed courses on the profile, then back on the dashboard, where overall progress includes the module completed earlier.
+  - *Pointing.* A neutral outline (an element inside the frame that ignores pointer events) follows the part being described. The preview scrolls only its own window: `scrollIntoView` would also scroll the Landing Page around the frame.
+  - *Playback.* The tour starts by itself when its stage comes into view and runs through every chapter in order. Between chapters the stage fades briefly while the next chapter loads in the same frame, which is never reloaded. It advances only on screen, in a visible tab and while keyboard focus is not inside the tour, and only after the preview confirms the step is shown; time already spent on a step is kept across pauses. A finished tour stays on its last step, and starts again with fresh demo data the next time it comes into view. There are no Play, Pause or Replay buttons: a chapter strip shows progress and lets the visitor jump to a chapter, and a status line says what the tour is doing. With reduced motion it never advances by itself: Previous and Next (across chapters) appear instead, and each step is announced in a polite live region.
+  - *The visitor takes over.* Pointer, keyboard, wheel or touch input inside the preview hands the tour to the visitor: the chapter strip follows wherever they go, and the tour resumes seven seconds after they leave the preview. Steps that open a real dialog would move keyboard focus into the frame, so the Landing Page returns focus to the control the visitor used.
+  - The preview's state is held in memory only: `AppStateProvider` has a `memory` mode that never reads, writes or clears browser storage, and the sidebar's collapsed-state preference isn't stored either. A memory router keeps the browser URL unchanged, and because the preview is its own document, its dialogs, drawer, toasts, scroll locking and page title stay inside the frame.
+  - The Landing Page and the preview exchange a small set of messages: the Landing Page asks for a demonstration step; the preview reports that it is ready (once per load), where the visitor is, that a step is shown, and that the visitor used it directly. Each side accepts a message only from the same origin, from the expected window, and in one of the defined shapes, including a step index that exists in that demonstration.
+  - Tests check that the preview makes no storage calls while enrolling, navigating, resetting and applying demonstration steps, and that invalid or foreign messages are ignored. Browser checks confirmed that LocalStorage, the page URL, the title and the history length were unchanged after using the preview.
+  - *Limitation: the iframe is not sandboxed.* It is served from the same origin as the Landing Page, so the browser does not separate them: code in the preview could reach the page's storage and DOM. The isolation above comes from the preview's own code (memory mode, a memory router and validated messages) and is enforced by tests, not by the browser. Both documents run the same first-party code from the same build, and the preview loads no third-party content.
+  - Sandboxing was tested and rejected. With `sandbox="allow-scripts"`, the preview gets an opaque origin and its JavaScript modules fail to load, because module scripts need CORS headers that the static server doesn't send for that origin. Adding `allow-same-origin` lets it run, but the frame could then read the page's storage and remove its own `sandbox` attribute, so it would only appear sandboxed. Browser-enforced isolation would need the preview on a separate origin (for example its own subdomain) or a separate non-module build with CORS headers on its assets; neither fits the current single static deployment.
+- **Light and dark themes.** The Landing Page has a dark theme (deep navy background, indigo surfaces, off-white text) and a light theme (off-white background, cool grey alternate sections, navy text), built from the same semantic tokens. On a first visit it follows the system setting, and keeps following it until the visitor chooses a theme. The choice is saved under its own LocalStorage key, separate from the demo data. A small inline script in `index.html` applies the theme before the first paint, on `/` only; the application never uses these themes.
+- **Motion.** The hero plays a short entrance once per browser-tab session. Sections reveal as they first scroll into view, each in its own way (rising, scaling, or the two halves of a split heading arriving from opposite sides on wide screens), with staggered children. Cards lift on hover, card corners fill when hovered or focused, and buttons respond to hover and press. Repeating motion (the hero view, the tour, the journey glimpses, the hero glow) runs only while on screen and in a visible tab. All of it is off when the user prefers reduced motion, and content is visible by default, so nothing depends on JavaScript or an animation finishing. Animations use only opacity and transforms, and no animation library is used.
+- **Interactive visuals.** Four pieces added in the final polish, each drawn from real demo data or real geography:
+  - *Feature grid.* The portal's six areas as an asymmetrical grid (one large card, a medium card, three small ones and one wide one). Each card holds a small working interface built from the demo's own functions: My Learning tabs, catalogue category chips, the current month's calendar with selectable session days, the learning path's milestones and the weekly activity chart, labelled as demo data. A corner link opens the area in the demo.
+  - *Development showcase.* The profile page shown large inside a colourful frame, with four glass cards beside it. Pointing at or focusing a card highlights its part of the interface; on screen the highlight moves on by itself every few seconds unless a card is held, and never with reduced motion. Below 1280 px the cards sit under the frame instead of beside it.
+  - *Globe.* A canvas globe (d3-geo orthographic projection) of Natural Earth's 1:110m country borders, from the public-domain `world-atlas` package. Over it runs an illustrative network of 63 great-circle routes between 53 real cities on six continents, built around many hubs rather than one origin: 14 prominent routes over 49 quieter ones, with moving highlights on a few prominent routes at a time and gentle pulses at the hubs. Routes are clipped at the horizon, so the far side never shows through. Drag turns it (horizontal spin, vertical tilt within ±55°), with an idle spin that resumes after interaction. Pointing at a country shows its name and national flag; a click, a tap or Enter keeps it selected until another is chosen, the sea is clicked or Escape is pressed. Names and ISO 3166-1 codes come from the dataset (numeric codes mapped to alpha-2 with the `i18n-iso-countries` table), and flags from `flag-icons`. Special cases follow the dataset: Kosovo uses XK; Northern Cyprus and Somaliland have no ISO code and show no flag; Western Sahara shows none because the territory has no agreed flag. The network is labelled illustrative connectivity, not flights or usage data. The code and data, about 61 kB gzipped, load only as the card approaches; each flag is fetched the first time its country is named.
+  - *Sunburst.* The closing call to action sits over a canvas field of rays fanning up from one point, each ending in a particle. Ray tips within about 340 px of the pointer lean towards it by up to about 38 px (less on phones), with a smoothstep falloff; nearby particles drift, brighten and grow, a soft wave runs through the closest rays, a small glow follows the pointer and the light at the source leans towards it. Pointer, strength and tips are eased with frame-rate independent smoothing, so the field follows fluidly and settles back over about two seconds. Screens without hover get a slowly drifting focus, and a tap draws the field towards the finger. The light theme has its own treatment (layered warm-to-violet gradients, three ray layers coloured by distance from a bright source); the dark theme is unchanged. About 240 rays on wide screens, fewer on phones and low-core devices.
+  - The canvases keep their animation state in refs, so React never renders per frame; they animate only on screen in a visible tab, and with reduced motion they are drawn once and stay still.
+- **Typography.** Headings use Instrument Sans (SIL Open Font License 1.1), served as a 30 kB Latin WOFF2 with a variable weight axis and preloaded on `/` only. The licence is in `public/fonts/`.
+- **Colour.** The Landing Page's colours come from a design study of a payments company's site: 6 values recorded in the study and 14 sampled from frames of the same recording (all 20 are estimates, read from a screen recording). They live as `--stripe-*` variables, listed with their source and use in `src/components/landing/palette.ts`, and the page uses them only through semantic tokens. The page keeps Learning Hub's own structure and content; the palette is borrowed, not the design.
+  - Action blue for primary actions and accents on the light theme, a softer glow-violet on the dark theme; a deep navy for the dark background and the Engineering band; a six-colour ribbon gradient for the header rule, the hero glow and the thread into the features; daybreak, pre-dawn and sunrise washes for the journey, the tour stage and the closing call to action. Text never sits directly on a gradient.
+  - A test reads the theme colours from the stylesheet and checks every text and background pairing at WCAG AA in both themes and on the Engineering band, and that every palette colour is defined once and used.
+  - *Exceptions:* the screenshots, the hero's live view and the live preview show the application itself, which keeps its navy and amber design system.
 - **Screenshots on phones.** Every screenshot is a capture of the real application with the demo data.
   - Below 640 px, a `<picture>` element serves a separate 390 px-wide capture of the same screen instead of the desktop image. A 1440 px screenshot scaled down to a phone made the interface text unreadable.
   - Wider screens get the 1440 × 900 originals.
 - **One call to action at a time on phones.** Below 768 px, the header's "Open the demo" button is hidden while the hero's button is on screen, and appears once it scrolls away (`IntersectionObserver`).
   - While hidden, it is also removed from the tab order.
   - Its fade is turned off when the user prefers reduced motion.
-- **Stated limits.** The hero notes that the demo needs no sign-up, uses fictional data and saves only in the browser. The Scope section says the prototype has no backend or authentication and no real users, isn't affiliated with any organisation's system, and hasn't been formally audited for accessibility or tested with users.
+- **Stated limits.** The hero notes that the demo needs no sign-up, uses fictional data and saves only in the browser. The About section says the prototype has no backend or authentication and no real users, isn't affiliated with any organisation's system, and hasn't been formally audited for accessibility or tested with users.
 
 ### Journey 1: Find and start a course
 
@@ -274,7 +303,7 @@ Every figure still comes from the existing calculations; the redesign changed pr
 
 ### Restrained, consistent visual design
 
-- **Colour** in the application comes from shared design tokens: navy for navigation and primary actions, slate surfaces, and amber as a sparing accent (the recommended-next-step button, unread badges, ratings, the active navigation item). Every status pairs colour with text or an icon. The Landing Page uses its own Graphite palette, described in [Entry point: the Landing Page](#entry-point-the-landing-page).
+- **Colour** in the application comes from shared design tokens: navy for navigation and primary actions, slate surfaces, and amber as a sparing accent (the recommended-next-step button, unread badges, ratings, the active navigation item). Every status pairs colour with text or an icon. The Landing Page uses its own palette, described in [Entry point: the Landing Page](#entry-point-the-landing-page).
 - **Numbers** use tabular (fixed-width) numerals, so they align and are easy to compare.
 - **Shadows** use three levels: cards, raised elements (hover states and tooltips) and overlays (menus, dialogs, the mobile drawer and toast messages).
 - **Gradients** are not used for decoration. The only one is a faint fill under the weekly-activity line, which shows the shape of the data.
@@ -289,9 +318,11 @@ Every figure still comes from the existing calculations; the redesign changed pr
 ```
 src/
 ├── pages/        One component per route; all except the Landing Page load lazily
+├── routes/       The application's routes, shared by the app and the preview
+├── preview/      The isolated Landing Page preview and its message protocol
 ├── components/
 │   ├── ui/       Design-system components (Button, Card, Modal, Tabs, DropdownMenu, …)
-│   ├── landing/  Landing Page building blocks (calls to action, wordmark, screenshots)
+│   ├── landing/  Landing Page sections, content, theme, motion and dialogs
 │   ├── layout/   AppLayout, Sidebar, TopBar, navigation, error boundary
 │   └── course/, dashboard/, feedback/   Feature components
 ├── context/      App state (reducer + provider), toast messages
@@ -304,7 +335,7 @@ src/
 The structure follows these principles:
 
 - **Pure logic separated from React.** Progress and statistics, filtering, learning-path unlocking, recommendations, calendar generation and storage validation are plain functions in `src/lib`. They hold the business rules and are unit-tested directly, without rendering components.
-- **Route-level code splitting.** The Landing Page is imported directly, so a first-time visitor doesn't wait for a second request; it is part of the main bundle (about 114 kB gzipped). The other ten routes, including the not-found page, are loaded with `React.lazy` inside `AppLayout`. `AppLayout` shows a skeleton while a page loads, and an error boundary keeps the shell and navigation working if one page fails. The dashboard bundle includes Recharts (about 131 kB gzipped); other routes don't load it.
+- **Route-level code splitting.** The Landing Page is imported directly, so a first-time visitor doesn't wait for a second request; it is part of the main bundle (about 128 kB of JavaScript transferred on a first visit). The preview used by the demonstrations is a separate entry point (about 2.5 kB gzipped, plus the application chunks it shares) that loads only as the visitor approaches the demonstrations. The other ten routes, including the not-found page, are loaded with `React.lazy` inside `AppLayout`. `AppLayout` shows a skeleton while a page loads, and an error boundary keeps the shell and navigation working if one page fails. The dashboard bundle includes Recharts (about 131 kB gzipped); other routes don't load it.
 - **A small design system.** Shared components encode accessible patterns once: dialogs with focus trapping, menus with keyboard navigation, tabs with arrow-key and Home/End support, and a radio-group star rating.
 - **Few dependencies.** The runtime dependencies are React, React DOM, React Router, Recharts and Lucide React. There is no state-management or form library, because the problem didn't need one.
 
@@ -518,7 +549,7 @@ The final audit was carried out read-only first: findings were reported and appr
 
 ### Automated tests
 
-Vitest runs **160 tests across 8 files**. Some tests are generated from lists, for example one per search term or seed date.
+Vitest runs **228 tests across 13 files**. Some tests are generated from lists, for example one per search term or seed date.
 
 | File | Tests | Covers |
 | --- | ---: | --- |
@@ -530,6 +561,11 @@ Vitest runs **160 tests across 8 files**. Some tests are generated from lists, f
 | `low-fixes.test.tsx` | 21 | Visual consistency, headings, wording, empty states |
 | `qa-fixes.test.tsx` | 36 | Focus recovery, multi-tab saving, ARIA, headings, menu styles |
 | `landing.test.tsx` | 11 | Landing Page, calls to action, screenshots and phone versions, header call to action, the `/dashboard` route |
+| `landing-interactive.test.tsx` | 14 | Landing themes, token contrast in both themes and the Engineering band, the full palette defined and used, mobile menu, card dialogs, motion and reduced motion, scroll restoration after Back |
+| `demo-playback.test.tsx` | 7 | Product tour loading and messages, every chapter in order without reloading, pausing off screen, handing over and resuming, restart, reduced motion, focus returned after a step |
+| `landing-redesign.test.tsx` | 10 | Navigation active state, hero live view, journey glimpses, relocated figures, palette documentation, new tour chapters |
+| `landing-visuals.test.tsx` | 27 | Globe country lookup on real borders, the route network's size, spread, hierarchy and city placement, far-side clipping, ISO codes and flags (including the dataset's special cases), drag, tilt limits, hover, persistent selection, keyboard turning, selection and announcements, animation only while on screen; sunburst layout, pointer reach and strength, frame-rate independent easing, smooth settling, touch fallback, pausing and reduced motion; the bento grid's sizes, links and filters; the development showcase's highlights and automatic cycle |
+| `preview.test.tsx` | 10 | Preview message validation, steps applied to the real application, no storage access or `scrollIntoView`, navigation that leaves the browser URL unchanged |
 
 Every cycle finished with the same gate:
 
@@ -577,6 +613,10 @@ These scripts were run during development and are not in the repository.
 | **Simulated content:** no course player, and the weekly activity chart uses fixed demo data | The focus is on the portal experience, not content delivery. |
 | **One learning path,** English only, dates formatted for `en-GB` | Keeps the data model simple. |
 | **Recommendation weights are judgement calls,** not tuned against data | There was no usage data to tune them with. |
+| **The Landing Page's preview iframe is not sandboxed;** its isolation from the saved demo is enforced by its own code and tests | A working sandbox needs a separate origin or a non-module build with CORS headers, which the single static deployment doesn't have (see Landing Page). |
+| **The globe's borders are simplified** (1:110m), so small countries and islands may be missing or hard to point at (Singapore lies inside Malaysia's outline, Hong Kong inside China's), outlines can overlap (Morocco's covers part of Western Sahara), and disputed borders follow Natural Earth's conventions | The smallest public-domain dataset keeps the lazily loaded chunk near 61 kB gzipped. |
+| **The guided demonstrations are scripted,** finding their targets by headings and selectors | They show the real application rather than recordings, but a redesign of those pages needs the scripts updated. Tests apply steps from every area. |
+| **While a visitor explores the preview,** application behaviour that focuses or scrolls to an element (for example a course's "Continue" link) can also scroll the Landing Page | The demonstrations themselves scroll only the preview and return focus; changing the application's own behaviour for the preview was out of scope. |
 
 ---
 
