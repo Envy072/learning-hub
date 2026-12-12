@@ -8,10 +8,10 @@
 
 ## Executive Summary
 
-- **What was built.** A ten-route React and TypeScript application covering an employee's learning journey: catalogue, enrolment, module progress, a learning path, a training calendar, notifications, a profile and a restricted-access flow.
+- **What was built.** An eleven-route React and TypeScript application: a public Landing Page, and an employee's learning journey covering catalogue, enrolment, module progress, a learning path, a training calendar, notifications, a profile and a restricted-access flow.
 - **Product approach.** Every main screen leads with one next step, deadlines appear wherever decisions are made, recommendations explain themselves, and a restricted page offers a way forward instead of an error.
 - **Hardest problems.** Lost updates in URL state, several tabs overwriting each other's saved data, and keyboard focus lost when controls disappear. Each was traced to a root cause and fixed with a regression test.
-- **Quality evidence.** 149 automated tests, four review-and-fix cycles ranked by severity, and browser checks at seven screen widths.
+- **Quality evidence.** 160 automated tests, four review-and-fix cycles ranked by severity, and browser checks at seven screen widths.
 - **Main limits.** No backend, data held in one browser, and concurrent edits in two tabs detected but not merged.
 
 ## My Role
@@ -56,16 +56,16 @@ Claude Code wrote most of the code and tests under this direction, investigated 
 
 ## 1. Project Overview
 
-Learning Hub is a single-page application that simulates an employee learning and development portal. A fictional employee can browse a course catalogue, enrol, complete courses module by module, follow a five-milestone learning path, check a training calendar, manage notifications, maintain a development profile, give feedback, and request access to a restricted manager area.
+Learning Hub is a single-page application that simulates an employee learning and development portal. A fictional employee can browse a course catalogue, enrol, complete courses module by module, follow a five-milestone learning path, check a training calendar, manage notifications, maintain a development profile, give feedback, and request access to a restricted manager area. A public Landing Page at `/` introduces the prototype and links into the demo, which starts at `/dashboard`.
 
 | | |
 | --- | --- |
 | **Type** | Independent frontend portfolio prototype |
 | **Stack** | React 19, TypeScript 6 (strict), Vite 8, Tailwind CSS v4, React Router 7, Recharts 3, Lucide React |
-| **Testing** | Vitest 5, React Testing Library, user-event, jsdom (149 tests) |
+| **Testing** | Vitest 5, React Testing Library, user-event, jsdom (160 tests) |
 | **Data** | Fictional seed data, persisted in LocalStorage with validation |
-| **Size** | 7,112 lines of application code and 1,560 lines of test code. These are physical lines (`wc -l`, including blanks and comments) in the `.ts` and `.tsx` files under `src/` outside `src/test/`, and all files in `src/test/` (1,471 of them in the `*.test.*` files). |
-| **Timeline** | Eight commits from 27 November to 11 December 2026 (author dates, from the initial commit `84d22a5` to `8d33350`), followed on 11 December by a dashboard redesign (`e08da6c`) and updated dashboard screenshots (`527a6b2`). Commits that only add or edit this document are not counted. |
+| **Size** | 7,841 lines of application code and 1,691 lines of test code at `ae0f2bd`. These are physical lines (`wc -l`, including blanks and comments) in the `.ts` and `.tsx` files under `src/` outside `src/test/`, and all files in `src/test/` (1,602 of them in the `*.test.*` files). |
+| **Timeline** | Eight commits from 27 November to 11 December 2026 (author dates, from the initial commit `84d22a5` to `8d33350`), followed on 11 December by a dashboard redesign (`e08da6c`) and updated dashboard screenshots (`527a6b2`), and on 12 December by the public Landing Page (`ae0f2bd`). Commits that only add or edit this document are not counted. |
 
 The project is deliberately limited to the frontend. Without a backend, the hard problems move into the browser: keeping URL state, React state and stored data consistent; recovering from invalid saved data; keeping several open tabs from overwriting each other; and making a dense, interactive interface work by keyboard and on a 320-pixel screen. Most of this document is about those problems.
 
@@ -131,6 +131,31 @@ No personas were researched and no users were interviewed.
 ---
 
 ## 5. Core Features and User Journeys
+
+### Entry point: the Landing Page
+
+The Landing Page at `/` is the public, portfolio-facing introduction: it explains what the prototype is and links into the working demo. It renders outside the application shell, so it has no sidebar, demo user or data controls. The Dashboard moved from `/` to `/dashboard`, and every "Open the demo" link, the Dashboard navigation item and the "Return to dashboard" and "Go to dashboard" links point there.
+
+- **Sections, in order:**
+  - a hero with the main call to action, a dashboard screenshot and a short list of figures about the demo;
+  - *The problem*, the four questions from [The Problem and Product Context](#2-the-problem-and-product-context);
+  - *The product*, the four journeys below, each with a screenshot, followed by six further features;
+  - *How it's built*, the engineering approach and stack;
+  - *Scope*, which lists what the prototype is and what it isn't;
+  - a closing call to action and a footer.
+  - From 768 px up, a sticky header also links to the Product, How it's built and Scope sections.
+- **Graphite visual identity.** The page has its own palette, used nowhere else: Graphite `#17181B`, Warm Neutral `#ECE8E1` and Ignition Orange `#FF5A1F`.
+  - Dark graphite and light warm-neutral sections alternate. Orange is reserved for calls to action, section labels and small icons.
+  - Orange text appears only on graphite (5.7:1). Warm-neutral surfaces use a darker orange (4.7:1).
+  - Orange buttons carry graphite text (6.2:1), because white text would fail (3.1:1).
+  - The application itself keeps its navy and amber tokens.
+- **Screenshots on phones.** Every screenshot is a capture of the real application with the demo data.
+  - Below 640 px, a `<picture>` element serves a separate 390 px-wide capture of the same screen instead of the desktop image. A 1440 px screenshot scaled down to a phone made the interface text unreadable.
+  - Wider screens get the 1440 × 900 originals.
+- **One call to action at a time on phones.** Below 768 px, the header's "Open the demo" button is hidden while the hero's button is on screen, and appears once it scrolls away (`IntersectionObserver`).
+  - While hidden, it is also removed from the tab order.
+  - Its fade is turned off when the user prefers reduced motion.
+- **Stated limits.** The hero notes that the demo needs no sign-up, uses fictional data and saves only in the browser. The Scope section says the prototype has no backend or authentication and no real users, isn't affiliated with any organisation's system, and hasn't been formally audited for accessibility or tested with users.
 
 ### Journey 1: Find and start a course
 
@@ -249,7 +274,7 @@ Every figure still comes from the existing calculations; the redesign changed pr
 
 ### Restrained, consistent visual design
 
-- **Colour** comes from shared design tokens: navy for navigation and primary actions, slate surfaces, and amber as a sparing accent (the recommended-next-step button, unread badges, ratings, the active navigation item). Every status pairs colour with text or an icon.
+- **Colour** in the application comes from shared design tokens: navy for navigation and primary actions, slate surfaces, and amber as a sparing accent (the recommended-next-step button, unread badges, ratings, the active navigation item). Every status pairs colour with text or an icon. The Landing Page uses its own Graphite palette, described in [Entry point: the Landing Page](#entry-point-the-landing-page).
 - **Numbers** use tabular (fixed-width) numerals, so they align and are easy to compare.
 - **Shadows** use three levels: cards, raised elements (hover states and tooltips) and overlays (menus, dialogs, the mobile drawer and toast messages).
 - **Gradients** are not used for decoration. The only one is a faint fill under the weekly-activity line, which shows the shape of the data.
@@ -263,9 +288,10 @@ Every figure still comes from the existing calculations; the redesign changed pr
 
 ```
 src/
-├── pages/        One lazily loaded component per route
+├── pages/        One component per route; all except the Landing Page load lazily
 ├── components/
 │   ├── ui/       Design-system components (Button, Card, Modal, Tabs, DropdownMenu, …)
+│   ├── landing/  Landing Page building blocks (calls to action, wordmark, screenshots)
 │   ├── layout/   AppLayout, Sidebar, TopBar, navigation, error boundary
 │   └── course/, dashboard/, feedback/   Feature components
 ├── context/      App state (reducer + provider), toast messages
@@ -278,7 +304,7 @@ src/
 The structure follows these principles:
 
 - **Pure logic separated from React.** Progress and statistics, filtering, learning-path unlocking, recommendations, calendar generation and storage validation are plain functions in `src/lib`. They hold the business rules and are unit-tested directly, without rendering components.
-- **Route-level code splitting.** Each page is loaded with `React.lazy`. `AppLayout` shows a skeleton while a page loads, and an error boundary keeps the shell and navigation working if one page fails. The dashboard bundle includes Recharts (about 131 kB gzipped); other routes don't load it.
+- **Route-level code splitting.** The Landing Page is imported directly, so a first-time visitor doesn't wait for a second request; it is part of the main bundle (about 114 kB gzipped). The other ten routes, including the not-found page, are loaded with `React.lazy` inside `AppLayout`. `AppLayout` shows a skeleton while a page loads, and an error boundary keeps the shell and navigation working if one page fails. The dashboard bundle includes Recharts (about 131 kB gzipped); other routes don't load it.
 - **A small design system.** Shared components encode accessible patterns once: dialogs with focus trapping, menus with keyboard navigation, tabs with arrow-key and Home/End support, and a radio-group star rating.
 - **Few dependencies.** The runtime dependencies are React, React DOM, React Router, Recharts and Lucide React. There is no state-management or form library, because the problem didn't need one.
 
@@ -486,12 +512,13 @@ Quality was handled as a series of review-and-fix cycles. Each finding was ranke
 | `cac6d75` | Final QA audit | F-01–F-07: menu position, focus recovery, multi-tab saving, headings, ARIA, focus styles | `qa-fixes.test.tsx` |
 | `8d33350` | Screenshot review | Progress-bar alignment | Verified in the browser |
 | `e08da6c` | Dashboard redesign | Visual hierarchy: one dominant metric, a separate next-step card, a compact deadline strip | Existing 149 tests pass unchanged; browser checks at seven widths |
+| `ae0f2bd` | Landing Page | Public entry page at `/` with the dashboard moved to `/dashboard`; a mobile visual review led to phone-sized screenshots, tighter spacing and a single call to action on the first screen | `landing.test.tsx`; browser checks at seven widths |
 
 The final audit was carried out read-only first: findings were reported and approved before any code changed. Fixes then followed a "reproduce, find the root cause, fix, verify" sequence.
 
 ### Automated tests
 
-Vitest runs **149 tests across 7 files**. Some tests are generated from lists, for example one per search term or seed date.
+Vitest runs **160 tests across 8 files**. Some tests are generated from lists, for example one per search term or seed date.
 
 | File | Tests | Covers |
 | --- | ---: | --- |
@@ -502,6 +529,7 @@ Vitest runs **149 tests across 7 files**. Some tests are generated from lists, f
 | `medium-fixes.test.tsx` | 30 | Dates, validation, small screens, dialog focus |
 | `low-fixes.test.tsx` | 21 | Visual consistency, headings, wording, empty states |
 | `qa-fixes.test.tsx` | 36 | Focus recovery, multi-tab saving, ARIA, headings, menu styles |
+| `landing.test.tsx` | 11 | Landing Page, calls to action, screenshots and phone versions, header call to action, the `/dashboard` route |
 
 Every cycle finished with the same gate:
 

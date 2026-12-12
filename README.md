@@ -113,7 +113,8 @@ The project uses a small set of UX principles as a quality reference. The exampl
 
 | Route | Page | Purpose |
 | --- | --- | --- |
-| `/` | Dashboard | Progress, deadlines, upcoming training, charts, learning path and recommendations |
+| `/` | Landing Page | Public introduction to the prototype, outside the application shell, with links into the demo |
+| `/dashboard` | Dashboard | Progress, deadlines, upcoming training, charts, learning path and recommendations |
 | `/my-learning` | My Learning | Enrolled courses, with status tabs, search, filter and sort |
 | `/catalogue` | Course Catalogue | Browse, search, filter and enrol in courses |
 | `/courses/:courseId` | Course detail | Description, skills, modules, progress, deadline, related sessions, and enrol, unenrol or reset |
@@ -134,7 +135,7 @@ The project uses a small set of UX principles as a quality reference. The exampl
 | Language | TypeScript 6 (strict type checking, plus `noUnusedLocals` and `noUnusedParameters`) |
 | Build | Vite 8 |
 | Styling | Tailwind CSS v4, with design tokens defined using CSS `@theme` |
-| Routing | React Router 7, with lazy-loaded routes |
+| Routing | React Router 7, with lazy-loaded application pages |
 | Charts | Recharts 3 |
 | Icons | Lucide React |
 | Persistence | Browser LocalStorage, validated on load |
@@ -147,7 +148,10 @@ The runtime dependencies are React, React DOM, React Router, Recharts and Lucide
 
 ## Architecture
 
-- **Pages and routing.** Each route is a page component in `src/pages`, loaded with `React.lazy`. A shared `AppLayout` provides:
+- **Pages and routing.** Each route is a page component in `src/pages`.
+  - The Landing Page at `/` is imported directly, so it is part of the main bundle, and it renders outside the application shell.
+  - Every other page, including the not-found page, is loaded with `React.lazy` inside a shared `AppLayout`.
+- **Application shell.** `AppLayout` provides:
   - the sidebar and top bar;
   - a skeleton while a page loads;
   - an error boundary, so a failing page shows a recovery screen while navigation keeps working.
@@ -322,7 +326,7 @@ No environment variables, API keys or external services are needed. The app star
 
 ## Testing
 
-At the time of writing, Vitest runs **149 tests across 7 test files**, using React Testing Library in jsdom. Some files generate several tests from one definition, for example one test per search term or seeded date, so the source contains fewer `it(` calls than tests run.
+At the time of writing, Vitest runs **160 tests across 8 test files**, using React Testing Library in jsdom. Some files generate several tests from one definition, for example one test per search term or seeded date, so the source contains fewer `it(` calls than tests run.
 
 | File | Tests | Focus |
 | --- | ---: | --- |
@@ -333,6 +337,7 @@ At the time of writing, Vitest runs **149 tests across 7 test files**, using Rea
 | `medium-fixes.test.tsx` | 30 | Contrast, rating validation, notification actions and tabs on small screens, relative dates, dialog focus |
 | `low-fixes.test.tsx` | 21 | Chart clarity, badges, typography, sidebar states, heading hierarchy, deadline wording, empty states |
 | `qa-fixes.test.tsx` | 36 | Menu positioning, focus recovery, multi-tab saving, page headings, ARIA relationships, menu focus styles |
+| `landing.test.tsx` | 11 | Landing Page at `/`, calls to action, skip link and section links, screenshots and their phone versions, header call-to-action behaviour, the `/dashboard` route |
 
 ```bash
 npm run test:run   # run once
@@ -345,7 +350,7 @@ npm run check      # typecheck, lint, tests and build
 
 ```
 learning-hub/
-├── public/                 Static assets (favicon)
+├── public/                 Static assets (favicon, screenshots)
 ├── index.html
 ├── vite.config.ts          Vite and Vitest configuration
 ├── eslint.config.js
@@ -353,7 +358,7 @@ learning-hub/
 └── src/
     ├── main.tsx            Entry point
     ├── App.tsx             Providers and router
-    ├── AppRoutes.tsx       Route table (lazy-loaded pages)
+    ├── AppRoutes.tsx       Route table (Landing Page, then lazy-loaded app pages)
     ├── index.css           Tailwind setup and design tokens
     ├── types/              Domain types (Course, Enrolment, AppState, …)
     ├── data/               Fictional demo data and initial state
@@ -364,6 +369,7 @@ learning-hub/
     │                       useSearchParamsUpdater, useEnrolWithFeedback, useDocumentTitle
     ├── components/
     │   ├── ui/             Reusable design-system components
+    │   ├── landing/        Landing Page building blocks (calls to action, wordmark, screenshots)
     │   ├── layout/         App layout, sidebar, top bar, navigation, error boundary
     │   ├── course/         Course cards, enrolled-course rows, category and status visuals
     │   ├── dashboard/      Statistic cards and charts
