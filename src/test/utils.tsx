@@ -13,8 +13,8 @@ interface RenderOptions {
   state?: AppState;
 }
 
-/** Renders the full app (providers + routes) at a given route. */
-export function renderApp({ route = '/', state = createSeedState() }: RenderOptions = {}) {
+/** Renders the full app (providers + routes) at a given route. Defaults to the dashboard; the Landing Page is at `/`. */
+export function renderApp({ route = '/dashboard', state = createSeedState() }: RenderOptions = {}) {
   const user = userEvent.setup();
   const result = render(
     <ToastProvider>

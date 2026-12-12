@@ -20,7 +20,7 @@ export interface NavItem {
 }
 
 export const PRIMARY_NAV: NavItem[] = [
-  { to: '/', label: 'Dashboard', icon: LayoutDashboard, end: true },
+  { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, end: true },
   { to: '/my-learning', label: 'My Learning', icon: BookOpen },
   { to: '/catalogue', label: 'Course Catalogue', icon: Library },
   { to: '/learning-path', label: 'Learning Path', icon: Route },

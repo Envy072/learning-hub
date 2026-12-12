@@ -34,7 +34,7 @@ export function TopBar({ menuButtonRef, onOpenMenu, onOpenFeedback, onResetDemo 
         >
           <Menu className="h-5 w-5" aria-hidden="true" />
         </button>
-        <Link to="/" className="font-semibold text-navy-900 sm:hidden">
+        <Link to="/dashboard" className="font-semibold text-navy-900 sm:hidden">
           Learning Hub
         </Link>
 

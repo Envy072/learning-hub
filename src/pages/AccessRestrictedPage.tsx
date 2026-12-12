@@ -81,7 +81,7 @@ export default function AccessRestrictedPage() {
                 <Button ref={requestButtonRef} size="lg" onClick={() => setFormOpen(true)}>
                   <UserCheck className="h-5 w-5" aria-hidden="true" /> Request access
                 </Button>
-                <ButtonLink to="/" variant="secondary" size="lg">
+                <ButtonLink to="/dashboard" variant="secondary" size="lg">
                   <ArrowLeft className="h-5 w-5" aria-hidden="true" /> Return to dashboard
                 </ButtonLink>
               </div>
@@ -239,7 +239,7 @@ function RequestConfirmation({ request, fresh }: { request: AccessRequest; fresh
       </ol>
 
       <div className="mt-6 flex flex-col gap-2 sm:flex-row">
-        <ButtonLink to="/" size="lg">
+        <ButtonLink to="/dashboard" size="lg">
           <ArrowLeft className="h-5 w-5" aria-hidden="true" /> Return to dashboard
         </ButtonLink>
         <ButtonLink to="/my-learning" variant="secondary" size="lg">

@@ -24,6 +24,31 @@
   --color-accent-500: #fca311;
   --color-accent-600: #d98806;
 
+  /*
+   * Landing Page identity (Graphite). Used only by the public Landing Page; the app keeps navy/amber.
+   * Contrast rules: orange text only on graphite (5.7:1); on warm neutral use ignition-700 (4.7:1).
+   * Orange buttons carry graphite text (6.2:1), never white (3.1:1).
+   */
+  --color-graphite-950: #0e0f11;
+  --color-graphite-900: #17181b;
+  --color-graphite-800: #202125;
+  --color-graphite-700: #2c2d32;
+  --color-graphite-600: #3e4046;
+  --color-graphite-500: #5c5e64;
+  --color-graphite-400: #8a8b8f;
+  --color-graphite-300: #b4b3b1;
+
+  --color-sand-50: #fbfaf7;
+  --color-sand-100: #f5f2ed;
+  --color-sand-200: #ece8e1;
+  --color-sand-300: #dcd6cc;
+  --color-sand-400: #c4bcaf;
+
+  --color-ignition-400: #ff7a47;
+  --color-ignition-500: #ff5a1f;
+  --color-ignition-600: #e04a12;
+  --color-ignition-700: #b83b0c;
+
   --radius-card: 0.75rem;
   --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 1px 3px rgb(15 23 42 / 0.06);
   --shadow-raised: 0 4px 12px rgb(15 23 42 / 0.08), 0 2px 4px rgb(15 23 42 / 0.04);
@@ -48,6 +73,15 @@
 
   .dark-surface :focus-visible {
     outline-color: var(--color-accent-400);
+  }
+
+  /* Landing Page focus rings: graphite on warm-neutral surfaces, orange on graphite surfaces (both well above 3:1). */
+  .landing :focus-visible {
+    outline-color: var(--color-graphite-900);
+  }
+
+  .landing .landing-dark :focus-visible {
+    outline-color: var(--color-ignition-500);
   }
 }
 

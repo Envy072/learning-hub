@@ -176,7 +176,7 @@ describe('profile, access requests and feedback', () => {
     await user.type(screen.getByLabelText(/Reason for request/), 'Covering team lead duties next month.');
     await user.click(screen.getByRole('button', { name: 'Submit request' }));
     expect(await screen.findByRole('heading', { name: 'Your access request has been submitted' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Return to dashboard/ })).toHaveAttribute('href', '/');
+    expect(screen.getByRole('link', { name: /Return to dashboard/ })).toHaveAttribute('href', '/dashboard');
     expect(readStoredState()!.accessRequests).toHaveLength(1);
   });
 

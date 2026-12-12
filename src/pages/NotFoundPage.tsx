@@ -16,7 +16,7 @@ export default function NotFoundPage() {
         description="The link may be out of date, or the page may have moved. Try the dashboard or search the course catalogue."
         action={
           <>
-            <ButtonLink to="/">Go to dashboard</ButtonLink>
+            <ButtonLink to="/dashboard">Go to dashboard</ButtonLink>
             <ButtonLink to="/catalogue" variant="secondary">
               Browse courses
             </ButtonLink>
